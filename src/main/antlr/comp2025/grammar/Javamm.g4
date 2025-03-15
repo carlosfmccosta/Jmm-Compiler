@@ -12,8 +12,11 @@ IMPORT : 'import' ;
 IF : 'if' ;
 ELSE : 'else' ;
 WHILE : 'while' ;
+BOOLEAN : 'boolean';
+STRING : 'String';
+VOID : 'void';
 
-INTEGER : [0] | ([1-9][0-9]*) ;
+INTEGER : '0' | ([1-9][0-9]*) ;
 ID : [a-zA-Z$_]([a-zA-Z_$0-9])* ;
 
 ONELINE_COMMENT : '//' .*? '\n' -> skip ;
@@ -31,10 +34,7 @@ importDecl
     ;
 
 classDecl
-    : CLASS name=ID
-        '{'
-        methodDecl*
-        '}'
+    : CLASS name=ID ('extends' ID )? '{' (varDecl)* (methodDecl)* '}'
     ;
 
 varDecl
@@ -42,14 +42,18 @@ varDecl
     ;
 
 type
-    : name= INT;
+    : name= INT
+    | INT '[' ']'
+    | INT '...'
+    | BOOLEAN
+    | STRING
+    | VOID
+    | ID
+    ;
 
-
-methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})?
-        type name=ID
-        '(' param ')'
-        '{' varDecl* stmt* '}'
+methodDecl
+    : ('public')? type ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* 'return' expr ';' '}'
+    | ('public')? 'static' 'void' 'main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
@@ -57,28 +61,36 @@ param
     ;
 
 stmt
-    : expr '=' expr ';' #AssignStmt //
-    | RETURN expr ';' #ReturnStmt
-    | IF '(' EXPR ')' STMT (ELSE stmt)? #IfStmt
-    | WHILE '(' expr ')' stmt #WhileStmt
-    | expr ';' #ExprStmt //para chamadas de metodo como obj.metodo();
-    | '{' stmt* '}' #BlockStmt
+    : '{' stmt* '}'
+    | 'if' '(' expr ')' stmt ('else' stmt)?
+    | 'while' '(' expr ')' stmt
+    | expr ';'
+    | ID '=' expr ';'
+    | ID '[' expr ']' '=' expr ';'
     ;
 
 expr
-    : '(' expr ')' #Parentesis
-    | expr '(' (expr (',' expr)*)? ')' #CallExpr
-    | expr '[' expr ']' #ArrayAccess
+    : value=INTEGER #IntegerLiteral
+    | value='true' #BooleanLiteral //
+    | value='false' #BooleanLiteral //
+    | name=ID #VarRefExpr //
+    | 'this' #This
+    | '(' expr ')' #Parentesis
+    | '!' expr #Negation
+    | 'new' 'int' '[' expr ']' #ArrayDeclaration
+    | 'new' ID '(' ')' #ID
     | expr '.' 'length' #Length
-    | '!' expr #Negation //
+    | expr '.' ID '(' (expr (',' expr)*)? ')' #FunctionCall
+    | expr '[' expr ']' #ArrayAccess
+    | '[' ( expr ( ',' expr )* )? ']' #Function
     | expr op= ('*' | '/') expr #BinaryOp //
     | expr op= ('+' | '-') expr #BinaryOp //
     | expr op= ('<' | '>') expr #BinaryOp //
     | expr op= ('<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=') expr #BinaryOp //
     | expr op='&&' expr #BinaryOp
     | expr op='||' expr #BinaryOp
-    | value=INTEGER #IntegerLiteral //
     | value='true' #BooleanLiteral //
     | value='false' #BooleanLiteral //
     | name=ID #VarRefExpr //
     ;
+
