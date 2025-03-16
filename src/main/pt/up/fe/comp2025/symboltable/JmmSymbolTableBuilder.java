@@ -55,11 +55,12 @@ public class JmmSymbolTableBuilder {
         String className = classDecl.get("name");
         var imports = buildImports(root);
         var methods = buildMethods(classDecl);
+        var fields = buildFields(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
 
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals, imports);
+        return new JmmSymbolTable(className, methods, returnTypes, params, locals, imports, fields);
     }
 
 
@@ -114,6 +115,22 @@ public class JmmSymbolTableBuilder {
         return imports;
     }
 
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        List<Symbol> fields = new ArrayList<>();
+
+        for (var varDecl : classDecl.getChildren(Kind.VAR_DECL)) {
+            JmmNode typeNode = varDecl.getChild(0); // O primeiro filho é o tipo
+            Type fieldType = TypeUtils.convertType(typeNode); // Converte o tipo
+            String fieldName = varDecl.get("name"); // Obtém o nome do campo
+            Symbol fieldSymbol = new Symbol(fieldType, fieldName);
+
+            System.out.println("Campo encontrado: " + fieldSymbol); // Debug
+            fields.add(fieldSymbol);
+        }
+
+        return fields;
+    }
+
 
 
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
@@ -135,15 +152,12 @@ public class JmmSymbolTableBuilder {
     }
 
     private List<String> buildMethods(JmmNode classDecl) {
-        return classDecl.getChildren(METHOD_DECL).stream()
-                .peek(method -> {
-                    if (!method.hasAttribute("name")) {
-                        System.out.println("MethodDecl node without 'name' attribute: " + method);
-                    }
-                })
-                .filter(method -> method.hasAttribute("name")) // Garante que só pegamos nós com "name"
+
+        var methods = classDecl.getChildren(METHOD_DECL).stream()
                 .map(method -> method.get("name"))
                 .toList();
+
+        return methods;
     }
 
 

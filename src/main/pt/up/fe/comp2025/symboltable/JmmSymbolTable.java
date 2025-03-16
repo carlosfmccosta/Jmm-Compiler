@@ -13,6 +13,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     private final String className;
     private final List<String> methods;
+    private final List<Symbol> fields;
     private final Map<String, Type> returnTypes;
     private final Map<String, List<Symbol>> params;
     private final Map<String, List<Symbol>> locals;
@@ -25,7 +26,10 @@ public class JmmSymbolTable extends AJmmSymbolTable {
                           Map<String, Type> returnTypes,
                           Map<String, List<Symbol>> params,
                           Map<String, List<Symbol>> locals,
-                          List<String> imports) {
+                          List<String> imports,
+                          List<Symbol> fields) {
+
+
 
         this.className = className;
         this.methods = methods;
@@ -33,6 +37,9 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         this.params = params;
         this.locals = locals;
         this.imports = imports;
+        this.fields = fields;
+
+        System.out.println("Campos armazenados na SymbolTable: " + fields);
     }
 
     @Override
@@ -52,9 +59,8 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public List<Symbol> getFields() {
-        throw new NotImplementedException();
+        return fields;
     }
-
 
     @Override
     public List<String> getMethods() {
