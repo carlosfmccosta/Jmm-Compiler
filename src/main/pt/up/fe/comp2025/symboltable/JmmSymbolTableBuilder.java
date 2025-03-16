@@ -42,15 +42,24 @@ public class JmmSymbolTableBuilder {
 
 
         // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
-        var classDecl = root.getChild(0);
-        SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
+        JmmNode classDecl = null;
+        for (var child : root.getChildren()) {
+            if (Kind.CLASS_DECL.check(child)) {
+                classDecl = child;
+                break;
+            }
+        }
+
+        SpecsCheck.checkArgument(classDecl != null, () -> "Expected a class declaration, but none was found.");
+
         String className = classDecl.get("name");
+        var imports = buildImports(root);
         var methods = buildMethods(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
 
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals);
+        return new JmmSymbolTable(className, methods, returnTypes, params, locals, imports);
     }
 
 
@@ -88,6 +97,24 @@ public class JmmSymbolTableBuilder {
 
         return map;
     }
+
+    private List<String> buildImports(JmmNode root) {
+        List<String> imports = new ArrayList<>();
+
+        for (var importDecl : root.getChildren(Kind.IMPORT_DECL)) {
+            StringBuilder importPath = new StringBuilder();
+
+            for (var part : importDecl.getChildren(ID)) {
+                importPath.append(".").append(part.get("name"));
+            }
+
+            imports.add(importPath.toString());
+        }
+
+        return imports;
+    }
+
+
 
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
 
