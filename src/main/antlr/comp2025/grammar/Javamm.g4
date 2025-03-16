@@ -43,16 +43,16 @@ varDecl
 
 type
     : name= INT
-    | INT '[' ']'
-    | INT '...'
-    | BOOLEAN
-    | STRING
-    | VOID
-    | ID
+    | name = INT '[' ']'
+    | name = INT '...'
+    | name = BOOLEAN
+    | name = STRING
+    | name = VOID
+    | name = ID
     ;
 
-methodDecl
-    : ('public')? type ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* 'return' expr ';' '}'
+methodDecl locals[boolean isPublic=false]
+    : ('public')? type name=ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* 'return' expr ';' '}'
     | ('public')? 'static' 'void' 'main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
@@ -65,8 +65,8 @@ stmt
     | 'if' '(' expr ')' stmt ('else' stmt)?
     | 'while' '(' expr ')' stmt
     | expr ';'
-    | ID '=' expr ';'
-    | ID '[' expr ']' '=' expr ';'
+    | name = ID '=' expr ';'
+    | name = ID '[' expr ']' '=' expr ';'
     ;
 
 expr

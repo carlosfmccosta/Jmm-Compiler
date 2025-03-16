@@ -38,6 +38,9 @@ public class JmmSymbolTableBuilder {
 
         reports = new ArrayList<>();
 
+        System.out.println(root.toTree());
+
+
         // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
         var classDecl = root.getChild(0);
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
@@ -69,13 +72,18 @@ public class JmmSymbolTableBuilder {
         Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-            var params = method.getChildren(PARAM).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(TypeUtils.newIntType(), param.get("name")))
-                    .toList();
+            String methodName = method.get("name");
+            List<Symbol> parameters = new ArrayList<>();
 
-            map.put(name, params);
+            for (var param : method.getChildren(PARAM)) {
+                JmmNode typeNode = param.getChild(0);
+                Type paramType = TypeUtils.convertType(typeNode);
+                String paramName = param.get("name");
+                Symbol paramSymbol = new Symbol(paramType, paramName);
+                parameters.add(paramSymbol);
+            }
+
+            map.put(methodName, parameters);
         }
 
         return map;
@@ -100,12 +108,15 @@ public class JmmSymbolTableBuilder {
     }
 
     private List<String> buildMethods(JmmNode classDecl) {
-
-        var methods = classDecl.getChildren(METHOD_DECL).stream()
+        return classDecl.getChildren(METHOD_DECL).stream()
+                .peek(method -> {
+                    if (!method.hasAttribute("name")) {
+                        System.out.println("MethodDecl node without 'name' attribute: " + method);
+                    }
+                })
+                .filter(method -> method.hasAttribute("name")) // Garante que só pegamos nós com "name"
                 .map(method -> method.get("name"))
                 .toList();
-
-        return methods;
     }
 
 
