@@ -25,8 +25,10 @@ public class TypeUtils {
 
         // TODO: When you support new types, this must be updated
         var name = typeNode.get("name");
-        var isArray = false;
-
+        var isArray = name.endsWith("[]");
+        if(isArray){
+            name = name.substring(0, name.length() - 2);
+        }
         return new Type(name, isArray);
     }
 
@@ -37,11 +39,24 @@ public class TypeUtils {
      * @param expr
      * @return
      */
-    public Type getExprType(JmmNode expr) {
+    public static Type getExprType(JmmNode expr) {
+        var name = expr.getChildren().get(0).get("name");
 
-        // TODO: Update when there are new types
-        return new Type("int", false);
+        boolean isArray = name != null && name.endsWith("[]");
+
+        if (isArray) {
+            name = name.substring(0, name.length() - 2);
+        }
+
+        switch (name) {
+            case "int":
+                return new Type("int", isArray);
+            case "boolean":
+                return new Type("boolean", isArray);
+            case "string":
+                return new Type("string", isArray);
+            default:
+                return new Type("void", isArray);
+        }
     }
-
-
 }

@@ -12,12 +12,14 @@ import java.util.stream.Collectors;
 public class JmmSymbolTable extends AJmmSymbolTable {
 
     private final String className;
+
     private final List<String> methods;
-    private final List<Symbol> fields;
     private final Map<String, Type> returnTypes;
     private final Map<String, List<Symbol>> params;
     private final Map<String, List<Symbol>> locals;
+    private final List<Symbol> fields;
 
+    private final String superClassName;
     private final List<String> imports;
 
 
@@ -26,8 +28,9 @@ public class JmmSymbolTable extends AJmmSymbolTable {
                           Map<String, Type> returnTypes,
                           Map<String, List<Symbol>> params,
                           Map<String, List<Symbol>> locals,
-                          List<String> imports,
-                          List<Symbol> fields) {
+                          List<Symbol> fields,
+                          String superClassName,
+                          List<String> imports) {
 
 
 
@@ -36,8 +39,9 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         this.returnTypes = returnTypes;
         this.params = params;
         this.locals = locals;
-        this.imports = imports;
         this.fields = fields;
+        this.superClassName = superClassName;
+        this.imports = imports;
 
         System.out.println("Campos armazenados na SymbolTable: " + fields);
     }
@@ -54,7 +58,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public String getSuper() {
-        throw new NotImplementedException();
+       return superClassName;
     }
 
     @Override

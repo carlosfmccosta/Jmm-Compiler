@@ -34,7 +34,7 @@ importDecl
     ;
 
 classDecl
-    : CLASS name=ID ('extends' ID )? '{' (varDecl)* (methodDecl)* '}'
+    : CLASS name=ID ('extends' superName=ID )? '{' (varDecl)* (methodDecl)* '}'
     ;
 
 varDecl
@@ -43,7 +43,7 @@ varDecl
 
 type
     : name= INT
-    | name = INT '[' ']'
+    | name = 'int[]'
     | name = INT '...'
     | name = BOOLEAN
     | name = STRING
@@ -91,6 +91,5 @@ expr
     | expr op='||' expr #BinaryOp
     | value='true' #BooleanLiteral //
     | value='false' #BooleanLiteral //
-    | name=ID #VarRefExpr //
     ;
 
