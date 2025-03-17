@@ -38,9 +38,6 @@ public class JmmSymbolTableBuilder {
 
         reports = new ArrayList<>();
 
-        System.out.println(root.toTree());
-
-
         // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
         JmmNode classDecl = root.getChild(root.getNumChildren() - 1);
 
@@ -74,15 +71,18 @@ public class JmmSymbolTableBuilder {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
+            if (method.getChildren().isEmpty()) {
+                continue;
+            }
+
             var node = method.getChildren().get(0);
-            Type returnType;
-            // TODO: After you add more types besides 'int', you will have to update this
-            returnType = TypeUtils.convertType(node);
+            Type returnType = TypeUtils.convertType(node);
             map.put(method.get("name"), returnType);
         }
 
         return map;
     }
+
 
 
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
@@ -93,9 +93,9 @@ public class JmmSymbolTableBuilder {
             List<Symbol> parameters = new ArrayList<>();
 
             for (var param : method.getChildren(PARAM)) {
-                JmmNode typeNode = param.getChild(0);
+                JmmNode typeNode = param.getChild(0); //type
                 Type paramType = TypeUtils.convertType(typeNode);
-                String paramName = param.get("name");
+                String paramName = param.get("name"); //nome
                 Symbol paramSymbol = new Symbol(paramType, paramName);
                 parameters.add(paramSymbol);
             }
@@ -126,12 +126,10 @@ public class JmmSymbolTableBuilder {
         List<Symbol> fields = new ArrayList<>();
 
         for (var varDecl : classDecl.getChildren(Kind.VAR_DECL)) {
-            JmmNode typeNode = varDecl.getChild(0); // O primeiro filho é o tipo
-            Type fieldType = TypeUtils.convertType(typeNode); // Converte o tipo
-            String fieldName = varDecl.get("name"); // Obtém o nome do campo
+            JmmNode typeNode = varDecl.getChild(0);
+            Type fieldType = TypeUtils.convertType(typeNode);
+            String fieldName = varDecl.get("name");
             Symbol fieldSymbol = new Symbol(fieldType, fieldName);
-
-            System.out.println("Campo encontrado: " + fieldSymbol); // Debug
             fields.add(fieldSymbol);
         }
 
@@ -159,13 +157,8 @@ public class JmmSymbolTableBuilder {
     }
 
     private List<String> buildMethods(JmmNode classDecl) {
-
-        var methods = classDecl.getChildren(METHOD_DECL).stream()
+        return classDecl.getChildren(METHOD_DECL).stream()
                 .map(method -> method.get("name"))
                 .toList();
-
-        return methods;
     }
-
-
 }

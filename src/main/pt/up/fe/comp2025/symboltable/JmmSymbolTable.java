@@ -42,8 +42,6 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         this.fields = fields;
         this.superClassName = superClassName;
         this.imports = imports;
-
-        System.out.println("Campos armazenados na SymbolTable: " + fields);
     }
 
     @Override
@@ -80,6 +78,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public List<Symbol> getParameters(String methodSignature) {
+
         return params.get(methodSignature);
     }
 

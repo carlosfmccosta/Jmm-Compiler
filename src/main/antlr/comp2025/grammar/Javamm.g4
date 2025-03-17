@@ -53,7 +53,7 @@ type
 
 methodDecl locals[boolean isPublic=false]
     : ('public')? type name=ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* 'return' expr ';' '}'
-    | ('public')? 'static' 'void' name='main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
+    | ('public')? 'static' type name='main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
