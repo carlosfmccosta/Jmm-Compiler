@@ -71,17 +71,20 @@ public class JmmSymbolTableBuilder {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            if (method.getChildren().isEmpty()) {
-                continue;
-            }
+            var name = method.get("name");
 
-            var node = method.getChildren().get(0);
-            Type returnType = TypeUtils.convertType(node);
-            map.put(method.get("name"), returnType);
+            if (!method.getChildren().isEmpty()) {
+                var returnTypeNode = method.getChild(0);
+                Type returnType = TypeUtils.convertType(returnTypeNode);
+                map.put(name, returnType);
+            } else {
+                System.out.println("Método " + name + " não tem tipo de retorno definido!");
+            }
         }
 
         return map;
     }
+
 
 
 
@@ -100,6 +103,7 @@ public class JmmSymbolTableBuilder {
                 parameters.add(paramSymbol);
             }
 
+            System.out.println("Parâmetros do método " + methodName + ": " + parameters);
             map.put(methodName, parameters);
         }
 
