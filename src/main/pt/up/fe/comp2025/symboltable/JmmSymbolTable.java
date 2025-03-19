@@ -74,7 +74,6 @@ public class JmmSymbolTable extends AJmmSymbolTable {
     public Type getReturnType(String methodSignature) {
         // TODO: Simple implementation that needs to be expanded
         Type returnType = returnTypes.get(methodSignature);
-        System.out.println("Tipo de retorno de " + methodSignature + ": " + returnType);
         return returnType;
     }
 
