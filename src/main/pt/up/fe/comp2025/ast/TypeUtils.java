@@ -59,4 +59,13 @@ public class TypeUtils {
                 return new Type("void", isArray);
         }
     }
+    public static Type getType(JmmNode expr, SymbolTable table){
+        switch (expr.getKind()) {
+            case "BinaryOp":
+                return new Type("int", false);
+            default:
+                return getExprType(expr);
+
+        }
+    }
 }

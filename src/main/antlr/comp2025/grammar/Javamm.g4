@@ -61,12 +61,12 @@ param
     ;
 
 stmt
-    : '{' stmt* '}'
-    | 'if' '(' expr ')' stmt ('else' stmt)?
-    | 'while' '(' expr ')' stmt
-    | expr ';'
-    | name = ID '=' expr ';'
-    | name = ID '[' expr ']' '=' expr ';'
+    : '{' stmt* '}' #Chavetas
+    | 'if' '(' expr ')' stmt ('else' stmt)? #Ifcondition
+    | 'while' '(' expr ')' stmt #While
+    | expr ';' #Virgula
+    | name = ID '=' expr ';' #A
+    | name = ID '[' expr ']' '=' expr ';' #B
     ;
 
 expr
@@ -89,7 +89,4 @@ expr
     | expr op= ('<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=') expr #BinaryOp //
     | expr op='&&' expr #BinaryOp
     | expr op='||' expr #BinaryOp
-    | value='true' #BooleanLiteral //
-    | value='false' #BooleanLiteral //
     ;
-
