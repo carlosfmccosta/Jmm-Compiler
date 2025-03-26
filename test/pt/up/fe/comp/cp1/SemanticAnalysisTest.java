@@ -39,6 +39,14 @@ public class SemanticAnalysisTest {
     }
 
     @Test
+    public void boolTimesBool() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/BoolTimesBool.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+
+
+    @Test
     public void arrayPlusInt() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayPlusInt.jmm"));
         TestUtils.mustFail(result);
