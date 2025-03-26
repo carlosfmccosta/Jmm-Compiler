@@ -29,8 +29,9 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      * @return
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new UndeclaredVariable(), new IntlnIfCondition());
+        return List.of(new UndeclaredVariable(), new IntlnIfCondition(), new ArrayInitValidation(), new ArrayIndexValidation());
     }
+
 
     @Override
     public JmmSemanticsResult buildSymbolTable(JmmParserResult parserResult) {

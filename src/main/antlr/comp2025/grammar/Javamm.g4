@@ -65,8 +65,8 @@ stmt
     | 'if' '(' expr ')' stmt ('else' stmt)? #Ifcondition
     | 'while' '(' expr ')' stmt #While
     | expr ';' #Virgula
-    | name = ID '=' expr ';' #A
-    | name = ID '[' expr ']' '=' expr ';' #B
+    | name=ID '=' expr ';' #Assignment
+    | name=ID '[' expr ']' '=' expr ';' #B
     ;
 
 expr
@@ -78,15 +78,13 @@ expr
     | '(' expr ')' #Parentesis
     | '!' expr #Negation
     | 'new' 'int' '[' expr ']' #ArrayDeclaration
-    | 'new' ID '(' ')' #ID
+    | 'new' name=ID '(' ')' #ID
     | expr '.' 'length' #Length
-    | expr '.' ID '(' (expr (',' expr)*)? ')' #FunctionCall
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FunctionCall
     | expr '[' expr ']' #ArrayAccess
     | '[' ( expr ( ',' expr )* )? ']' #Function
     | expr op= ('*' | '/') expr #BinaryOp //
     | expr op= ('+' | '-') expr #BinaryOp //
-    | expr op= ('<' | '>') expr #BinaryOp //
-    | expr op= ('<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=') expr #BinaryOp //
-    | expr op='&&' expr #BinaryOp
-    | expr op='||' expr #BinaryOp
+    | expr op= '<' expr #Less //
+    | expr op= '&&' expr #And
     ;
