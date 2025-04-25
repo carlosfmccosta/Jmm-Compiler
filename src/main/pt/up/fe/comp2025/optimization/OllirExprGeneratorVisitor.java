@@ -6,6 +6,9 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.lang.reflect.Array;
+import java.util.ArrayList;
+
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
@@ -40,6 +43,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit("Parentesis", this::visitParentesis);
         addVisit("Negation", this::visitNegation);
         addVisit("ArrayDeclaration", this::visitArrayDeclaration);
+        addVisit("ID", this::visitID);
+        addVisit("Length", this::visitLength);
+        addVisit("ArrayAccess", this::visitArrayAccess);
+        addVisit("Function", this::visitFunction);
 
 //        setDefaultVisit(this::defaultVisit);
     }
@@ -92,6 +99,82 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(")").append(tipo).append(END_STMT);
 
         return new OllirExprResult(code, computation);
+    }
+
+    private OllirExprResult visitID(JmmNode node, Void unused){
+        StringBuilder computation = new StringBuilder();
+        var tipo = node.get("name");
+        var code = ollirTypes.nextTemp() + "." + tipo;
+
+        computation.append(code).append(" :=.").append(tipo).append(" new(");
+        computation.append(tipo).append(").").append(tipo).append(END_STMT);
+
+        computation.append("invokespecial(").append(code);
+        computation.append(", \"<init>\").V").append(END_STMT);
+
+        return new OllirExprResult(code, computation);
+    }
+
+    private OllirExprResult visitLength(JmmNode node, Void unused){
+        StringBuilder computation = new StringBuilder();
+        var child = visit(node.getChild(0));
+
+        String tipo = ".i32";
+        String code = ollirTypes.nextTemp() + tipo;
+
+        computation.append(child.getComputation());
+        computation.append(code).append(" :=").append(tipo);
+        computation.append(" arraylength(").append(child.getCode());
+        computation.append(")").append(tipo).append(END_STMT);
+
+        return new OllirExprResult(code, computation);
+    }
+
+
+
+    private OllirExprResult visitArrayAccess(JmmNode node, Void unused){
+        StringBuilder computation = new StringBuilder();
+        var childleft = visit(node.getChild(0));
+        var childright = visit(node.getChild(1));
+
+        String tipo = ".i32";
+        String code = ollirTypes.nextTemp() + tipo;
+
+        computation.append(childleft.getComputation()).append(childright.getComputation());
+        computation.append(code).append(" :=").append(tipo);
+        computation.append(" ").append(childleft.getCode());
+        computation.append("[").append(childright.getCode()).append("]");
+        computation.append(tipo).append(END_STMT);
+
+        return new OllirExprResult(code, computation);
+    }
+    private OllirExprResult visitFunction(JmmNode node, Void unused){
+        StringBuilder computation = new StringBuilder();
+        int num_childs = node.getNumChildren();
+
+        String tipo = ".array.i32";
+        String code = ollirTypes.nextTemp() + tipo;
+
+        ArrayList<OllirExprResult> expressoes = new ArrayList<>();
+        for(var child : node.getChildren()){
+            expressoes.add(visit(child));
+        }
+
+        for(var expressao : expressoes){
+            computation.append(expressao.getComputation());
+        }
+
+        computation.append(code).append(tipo).append(" :=").append(tipo);
+        computation.append(" new(array, ").append(num_childs);
+        computation.append(".i32)").append(tipo).append(END_STMT);
+
+        for(int i = 0; i < num_childs; i++){
+            computation.append(code).append("[");
+            computation.append(i).append(".i32].i32 :=.i32 ");
+            computation.append(expressoes.get(i).getCode()).append(END_STMT);
+        }
+
+        return new OllirExprResult(code + tipo, computation);
     }
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {

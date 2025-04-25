@@ -77,14 +77,14 @@ expr
     | 'this' #This
     | '(' expr ')' #Parentesis  // feito 2
     | '!' expr #Negation // feito 2
-    | 'new' 'int' '[' expr ']' #ArrayDeclaration
-    | 'new' name=ID '(' ')' #ID
-    | expr '.' 'length' #Length
+    | 'new' 'int' '[' expr ']' #ArrayDeclaration // feito 2 (ver nextemp)
+    | 'new' name=ID '(' ')' #ID // feito 2 (ver nextemp)
+    | expr '.' 'length' #Length // feito 2 (ver nextemp)
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FunctionCall
-    | expr '[' expr ']' #ArrayAccess
-    | '[' ( expr ( ',' expr )* )? ']' #Function
-    | expr op= ('*' | '/') expr #BinaryOp //
-    | expr op= ('+' | '-') expr #BinaryOp //
-    | expr op= '<' expr #Less //
-    | expr op= '&&' expr #And
+    | expr '[' expr ']' #ArrayAccess // feito 2 (ver nextemp)
+    | '[' ( expr ( ',' expr )* )? ']' #Function // feito 2 (ver nextemp)
+    | expr op= ('*' | '/') expr #BinaryOp // Verificar se são Binary Expr
+    | expr op= ('+' | '-') expr #BinaryOp // Verificar se são Binary Expr
+    | expr op= '<' expr #Less // Verificar se são Binary Expr
+    | expr op= '&&' expr #And // Verificar se são Binary Expr
     ;
