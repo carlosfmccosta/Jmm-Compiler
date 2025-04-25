@@ -71,12 +71,12 @@ stmt
 
 expr
     : value=INTEGER #IntegerLiteral
-    | value='true' #BooleanLiteral //
-    | value='false' #BooleanLiteral //
-    | name=ID #VarRefExpr //
+    | value='true' #BooleanLiteral // feito 2
+    | value='false' #BooleanLiteral // feito 2
+    | name=ID #VarRefExpr // feito 2
     | 'this' #This
-    | '(' expr ')' #Parentesis
-    | '!' expr #Negation
+    | '(' expr ')' #Parentesis  // feito 2
+    | '!' expr #Negation // feito 2
     | 'new' 'int' '[' expr ']' #ArrayDeclaration
     | 'new' name=ID '(' ')' #ID
     | expr '.' 'length' #Length
