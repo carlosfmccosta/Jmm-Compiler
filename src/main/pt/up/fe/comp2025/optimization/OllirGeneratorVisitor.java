@@ -86,22 +86,24 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitReturn(JmmNode node, Void unused) {
-        // TODO: Hardcoded for int type, needs to be expanded
-        Type retType = TypeUtils.newIntType();
-
 
         StringBuilder code = new StringBuilder();
+
+        //get method's return type from symbol table
+        String methodName = node.getAncestor(METHOD_DECL).get().get("name");
+        Type retType = table.getReturnType(methodName);
+        String ollirType = ollirTypes.toOllirType(retType); //return type in ollir format
 
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
 
 
         code.append(expr.getComputation());
-        code.append("ret");
-        code.append(ollirTypes.toOllirType(retType));
-        code.append(SPACE);
 
-        code.append(expr.getCode());
+        code.append("ret").append(ollirType);
+        if (!retType.getName().equals("void")) {
+            code.append(SPACE).append(expr.getCode());
+        }
 
         code.append(END_STMT);
 
