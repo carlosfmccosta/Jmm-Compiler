@@ -179,6 +179,64 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(code, computation.toString());
     }
 
+    // Verificar se esta certo
+    private  OllirExprResult visitThisExpr(JmmNode node){
+        String nome = node.get("name");
+        var my_fields = table.getFields();
+        var methods = table.getMethods();
+
+        for(var my_field : my_fields){
+            if(my_field.getName().equals(nome)){
+                String tipo = ollirTypes.toOllirType(my_field.getType());
+                return  visitField(node, tipo);
+            }
+        }
+        return visitMethod(node);
+    }
+
+    private OllirExprResult visitField (JmmNode node , String tipo){
+        StringBuilder computation = new StringBuilder();
+        var code = ollirTypes.nextTemp() + tipo;
+        computation.append(code).append(" :=");
+        computation.append(tipo).append(" getfield(");
+        computation.append("this, ");
+        computation.append(node.get("name"));
+        computation.append(tipo).append(")").append(tipo).append(END_STMT);
+
+        return  new OllirExprResult(code, computation);
+    }
+
+    private OllirExprResult visitMethod(JmmNode node){
+        StringBuilder computation = new StringBuilder();
+        String nome = node.get("name");
+        String tipo = ollirTypes.toOllirType(table.getReturnType(nome));
+        var code = ollirTypes.nextTemp() + tipo;
+
+        ArrayList<OllirExprResult> argumentos = new ArrayList<>();
+        for(int i = 1; i < node.getNumChildren(); i++){
+            argumentos.add(visit(node.getChild(i)));
+        }
+
+        for (var argumento : argumentos){
+            computation.append(argumento.getComputation());
+        }
+
+        if(!types.equals(".V")){
+            computation.append(code).append(" :=").append(tipo).append(" ");
+        }
+
+        computation.append("invokevirtual(this, \"");
+        computation.append(nome).append("\"");
+
+        for (var argumento : argumentos){
+            computation.append(", ").append(argumento.getCode());
+        }
+
+        computation.append(")").append(tipo).append(END_STMT);
+
+        return new OllirExprResult(code, computation);
+    }
+
     private Type getReturnType(JmmNode node) {
         JmmNode pai = node.getParent();
 
