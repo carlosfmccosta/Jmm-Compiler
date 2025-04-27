@@ -137,14 +137,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(name);
 
         // params
-        // TODO: Hardcoded for a single parameter, needs to be expanded
-        var paramsCode = visit(node.getChild(1));
-        code.append("(" + paramsCode + ")");
+        String paramsCode = node.getChildren(PARAM).stream()
+                .map(this::visit)
+                .collect(Collectors.joining(", "));
+        code.append("(").append(paramsCode).append(")");
 
         // type
-        // TODO: Hardcoded for int, needs to be expanded
-        var retType = ".i32";
-        code.append(retType);
+        Type returnType = table.getReturnType(name);
+        String ollirReturnType = ollirTypes.toOllirType(returnType);
+        code.append(ollirReturnType);
         code.append(L_BRACKET);
 
 
