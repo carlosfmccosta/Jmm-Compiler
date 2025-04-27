@@ -55,7 +55,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitAssignStmt(JmmNode node, Void unused) {
 
-        var rhs = exprVisitor.visit(node.getChild(1));
+        if (node.getNumChildren() < 2) {
+            System.err.println("Error: AssignStmt node expected at least 2 children, but found " + node.getNumChildren());
+            return "";
+        }
+
+        var left = node.getChild(0);
+        var right = node.getChild(1);
+        var rhs = exprVisitor.visit(right);
 
         StringBuilder code = new StringBuilder();
 
@@ -64,7 +71,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // code to compute self
         // statement has type of lhs
-        var left = node.getChild(0);
         Type thisType = types.getExprType(left);
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = left.get("name") + typeString;
@@ -136,7 +142,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // params
         // TODO: Hardcoded for a single parameter, needs to be expanded
-        var paramsCode = visit(node.getChild(1));
+        var params = node.getChildren(PARAM);
+        String paramsCode = params.stream()
+                .map(this::visit)
+                .collect(Collectors.joining(", "));
         code.append("(" + paramsCode + ")");
 
         // type
