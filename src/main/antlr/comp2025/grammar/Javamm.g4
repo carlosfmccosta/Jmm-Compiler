@@ -33,6 +33,12 @@ importDecl
     : IMPORT ID ('.' ID)* ';'
     ;
 
+/*
+importDecl
+   : IMPORT (path+=ID '.')* name=ID ';' #ImportDeclaration
+   ;
+*/
+
 classDecl
     : CLASS name=ID ('extends' superName=ID )? '{' (varDecl)* (methodDecl)* '}'
     ;
@@ -79,8 +85,8 @@ expr
     | '!' expr #Negation // feito 2
     | 'new' 'int' '[' expr ']' #ArrayDeclaration // feito 2 (ver nextemp)
     | 'new' name=ID '(' ')' #ID // feito 2 (ver nextemp)
-    | expr '.' 'length' #Length // feito 2 (ver nextemp)
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FunctionCall
+    | expr '.' 'length' #Length // feito 2 (ver nextemp) // apagar e passar para #FunctionCall
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FunctionCall // continuar o 2
     | expr '[' expr ']' #ArrayAccess // feito 2 (ver nextemp)
     | '[' ( expr ( ',' expr )* )? ']' #Function // feito 2 (ver nextemp)
     | expr op= ('*' | '/') expr #BinaryOp // Verificar se são Binary Expr
