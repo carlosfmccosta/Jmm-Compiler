@@ -80,7 +80,7 @@ expr
     | value='true' #BooleanLiteral // feito 2
     | value='false' #BooleanLiteral // feito 2
     | name=ID #VarRefExpr // feito 2
-    | 'this' #This
+    | 'this' #This //feito 2
     | '(' expr ')' #Parentesis  // feito 2
     | '!' expr #Negation // feito 2
     | 'new' 'int' '[' expr ']' #ArrayDeclaration // feito 2 (ver nextemp)

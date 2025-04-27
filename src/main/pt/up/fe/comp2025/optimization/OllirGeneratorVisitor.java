@@ -48,12 +48,25 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit("Virgula", this::visitVirgula);
+        addVisit("Assignment",  this::visitAssignStmt);
+
+
 
 //        setDefaultVisit(this::defaultVisit);
     }
 
+    // ver getJmmchild
+    private String visitVirgula(JmmNode node, Void unused){
+        var expressao = exprVisitor.visit(node.getChild(0));
+        return expressao.getComputation();
+    }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
+        System.out.println("DEBUG AssignStmt node: " + node);
+        for (var child : node.getChildren()) {
+            System.out.println("  Child: " + child.getKind() + " " + child.getAttributes());
+        }
 
         if (node.getNumChildren() < 2) {
             System.err.println("Error: AssignStmt node expected at least 2 children, but found " + node.getNumChildren());
@@ -92,7 +105,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitReturn(JmmNode node, Void unused) {
-
+        System.out.println("DEBUG: Estou a visitar um return: " + node);
         StringBuilder code = new StringBuilder();
 
         //get method's return type from symbol table

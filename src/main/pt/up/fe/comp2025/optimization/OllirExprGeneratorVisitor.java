@@ -49,6 +49,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit("ArrayAccess", this::visitArrayAccess);
         addVisit("Function", this::visitFunction);
         addVisit("FunctionCall", this::visitFunctionCall);
+        addVisit("BinaryOp", this::visitBinExpr);
 
 //        setDefaultVisit(this::defaultVisit);
     }
@@ -135,12 +136,55 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitFunctionCall (JmmNode node, Void unused){
         JmmNode first = node.getChild(0);
 
+        if (first.isInstance("This")) {
+            return visitThisExpr(node);
+        }
+
         // (new A()).foo();
         if (first.isInstance("Parentesis")) {
             return visitAuxFunctionCall(node);
         }
 
+        var imports = table.getImports();
+        for(var my_import : imports) {
+            if (my_import.equals(first.get("name"))) {
+                return visitImports(node);
+            }
+        }
+
         return  visitAuxFunctionCall(node);
+    }
+
+    private OllirExprResult visitImports(JmmNode node){
+        StringBuilder computation = new StringBuilder();
+        String tipo = ollirTypes.toOllirType(getReturnType(node));
+        var code = ollirTypes.nextTemp() + tipo;
+
+        ArrayList<OllirExprResult> argumentos = new ArrayList<>();
+        for(int i = 1; i < node.getNumChildren(); i++){
+            argumentos.add(visit(node.getChild(i)));
+        }
+
+        for (var argumento : argumentos){
+            computation.append(argumento.getComputation());
+        }
+
+        String my_import = node.getChild(0).get("name");
+
+        if(!tipo.equals(".V")){
+            computation.append(code).append(" :=").append(tipo).append(" ");
+        }
+
+        computation.append("invokestatic(").append(my_import).append(", \"");
+        computation.append(node.get("name")).append("\"");
+
+        for(var argumeto : argumentos){
+            computation.append(", ").append(argumeto.getCode());
+        }
+
+        computation.append(")").append(tipo).append(END_STMT);
+
+        return new OllirExprResult(code, computation.toString());
     }
 
     private OllirExprResult visitAuxFunctionCall (JmmNode node) {
@@ -162,7 +206,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String caller = expr.getCode();
         String varType = ollirTypes.toOllirType(TypeUtils.getType(node.getChild(0), table));
 
-        if (!types.equals(".V")) {
+        if (!tipo.equals(".V")) {
             computation.append(code).append(" :=").append(tipo).append(" ");
         }
 
@@ -221,7 +265,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             computation.append(argumento.getComputation());
         }
 
-        if(!types.equals(".V")){
+        if(!tipo.equals(".V")){
             computation.append(code).append(" :=").append(tipo).append(" ");
         }
 
@@ -327,6 +371,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
+        System.out.println("DEBUG: Estou a visitar um binário: " + node);
 
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));
