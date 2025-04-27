@@ -17,6 +17,11 @@ import static org.junit.Assert.*;
 
 public class OllirTest {
 
+    @Test
+    public void test() {
+        var result = TestUtils.optimize(SpecsIo.getResource("pt/up/fe/comp/initial/ollir/test.jmm"));
+        System.out.println("ollir" + ":\n" + result.getOllirCode());
+    }
 
     @Test
     public void compileBasic() {
@@ -32,6 +37,7 @@ public class OllirTest {
     public void compileAssignment() {
         testJmmCompilation("pt/up/fe/comp/initial/ollir/CompileAssignment.jmm", this::compileAssignment);
     }
+
 
     public static void testJmmCompilation(String resource, Consumer<ClassUnit> ollirTester, String executionOutput) {
 
