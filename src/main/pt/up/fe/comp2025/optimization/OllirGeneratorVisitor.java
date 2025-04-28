@@ -52,6 +52,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit("Assignment",  this::visitAssignStmt);
         addVisit("Ifcondition", this::visitIfElseStmt);
         addVisit("Chavetas", this::visitChavetas);
+        addVisit("While", this::visitWhileStmt);
 
 
 //        setDefaultVisit(this::defaultVisit);
@@ -251,6 +252,41 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(visit(child));
         }
     
+        return code.toString();
+    }
+
+
+    private String visitWhileStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+        // labels
+        String startLabel = ollirTypes.nextTemp("while");
+        String endLabel = ollirTypes.nextTemp("endif");
+
+        //start label
+        code.append(startLabel).append(":").append(NL);
+
+        //visitar a condição
+        var condition = exprVisitor.visit(node.getChild(0));
+        code.append(condition.getComputation());
+
+        //se false, vai para end label
+        code.append("if (!.bool ")
+                .append(condition.getCode())
+                .append(") goto ")
+                .append(endLabel)
+                .append(END_STMT);
+
+        //visitar loop
+        var loop = visit(node.getChild(1));
+        code.append(loop);
+
+        //voltar ao inicio do loop
+        code.append("goto ").append(startLabel).append(END_STMT);
+
+        //end label
+        code.append(endLabel).append(":").append(NL);
+
         return code.toString();
     }
 
