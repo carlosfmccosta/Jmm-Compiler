@@ -51,6 +51,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit("Virgula", this::visitVirgula);
         addVisit("Assignment",  this::visitAssignStmt);
         addVisit("Ifcondition", this::visitIfElseStmt);
+        addVisit("Chavetas", this::visitChavetas);
 
 
 //        setDefaultVisit(this::defaultVisit);
@@ -239,6 +240,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         //end
         code.append(endLabel).append(":").append(NL);
 
+        return code.toString();
+    }
+
+    private String visitChavetas(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+    
+        //visitar todos os child nodes
+        for (var child : node.getChildren()) {
+            code.append(visit(child));
+        }
+    
         return code.toString();
     }
 
