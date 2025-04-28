@@ -209,9 +209,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder();
 
-        // TALVEZ SEJA MELHOR MUDAR A CRIAÇÃO DE LABELS
-        String thenLabel = "then_" + node.get("line") + "_" + node.get("column");
-        String endLabel = "endif_" + node.get("line") + "_" + node.get("column");
+        //criar labels
+        String thenLabel = ollirTypes.nextTemp("then");
+        String endLabel = ollirTypes.nextTemp("endif");
 
         //visitar a condição
         var condition = exprVisitor.visit(node.getChild(0));
