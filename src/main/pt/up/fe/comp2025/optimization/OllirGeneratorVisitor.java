@@ -50,7 +50,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
         addVisit("Virgula", this::visitVirgula);
         addVisit("Assignment",  this::visitAssignStmt);
-
+        addVisit("Ifcondition", this::visitIfElseStmt);
 
 
 //        setDefaultVisit(this::defaultVisit);
@@ -204,6 +204,44 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
+    private String visitIfElseStmt(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder();
+
+        // TALVEZ SEJA MELHOR MUDAR A CRIAÇÃO DE LABELS
+        String thenLabel = "then_" + node.get("line") + "_" + node.get("column");
+        String endLabel = "endif_" + node.get("line") + "_" + node.get("column");
+
+        //visitar a condição
+        var condition = exprVisitor.visit(node.getChild(0));
+        code.append(condition.getComputation());
+
+        //if
+        code.append("if (")
+                .append(condition.getCode())
+                .append(") goto ").
+                append(thenLabel)
+                .append(END_STMT);
+
+        //else block
+        if (node.getNumChildren()>2) { //verificar se tem else
+            var elseBlock = visit(node.getChild(2));
+            code.append(elseBlock);
+        }
+        code.append("goto ").append(endLabel).append(END_STMT); //skip para o fim
+
+        //if block
+        code.append(thenLabel).append(":").append(NL);
+        var ifBlock = visit(node.getChild(1));
+        code.append(ifBlock);
+
+        //end
+        code.append(endLabel).append(":").append(NL);
+
+        return code.toString();
+    }
+
 
     private String buildConstructor() {
 
