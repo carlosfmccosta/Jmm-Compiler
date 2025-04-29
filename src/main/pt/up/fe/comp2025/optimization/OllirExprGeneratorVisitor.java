@@ -402,8 +402,17 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .append(ASSIGN).append(resOllirType).append(SPACE)
                 .append(lhs.getCode()).append(SPACE);
 
-        Type type = types.getType(node, table);
-        computation.append(node.get("op")).append(ollirTypes.toOllirType(type)).append(SPACE)
+        String operator = node.get("op");
+        String formattedOperator;
+
+        switch (operator) {
+            case "+", "-", "*", "/" -> formattedOperator = operator + ".i32";
+            case "<" -> formattedOperator = "<.bool";
+            case "&&" -> formattedOperator = "&&.bool";
+            default -> throw new RuntimeException("Operador binário não suportado: " + operator);
+        }
+
+        computation.append(formattedOperator).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 
         return new OllirExprResult(code, computation);

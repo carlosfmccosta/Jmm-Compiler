@@ -149,7 +149,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitMethodDecl(JmmNode node, Void unused) {
-
         StringBuilder code = new StringBuilder(".method ");
 
         boolean isPublic = node.getBoolean("isPublic", false);
@@ -168,21 +167,25 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 .collect(Collectors.joining(", "));
         code.append("(").append(paramsCode).append(")");
 
-        // type
+        // return type
         Type returnType = table.getReturnType(name);
         String ollirReturnType = ollirTypes.toOllirType(returnType);
         code.append(ollirReturnType);
         code.append(L_BRACKET);
 
-
-        // rest of its children stmts
+        // statements
         var stmtsCode = node.getChildren(STMT).stream()
                 .map(this::visit)
                 .collect(Collectors.joining("\n   ", "   ", ""));
 
+        if (returnType.getName().equals("void") &&
+                node.getChildren(RETURN_STMT).isEmpty()) {
+            stmtsCode += "\n   ret.V;";
+        }
+
+        // juntar tudo
         code.append(stmtsCode);
-        code.append(R_BRACKET);
-        code.append(NL);
+        code.append(R_BRACKET).append(NL);
 
         return code.toString();
     }
