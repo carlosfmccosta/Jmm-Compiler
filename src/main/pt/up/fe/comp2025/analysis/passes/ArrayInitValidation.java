@@ -22,8 +22,10 @@ public class ArrayInitValidation extends AnalysisVisitor {
     private Void checkAssignment(JmmNode jmmNode, SymbolTable symbolTable) {
         var name = jmmNode.getAncestor(Kind.METHOD_DECL).get().get("name");
         var type = TypeUtils.getType(jmmNode.getChild(1),symbolTable);
-        var id =  TypeUtils.auxGetType(jmmNode.getChild(0).get("name"), name, symbolTable);
-        // var id = TypeUtils.auxGetType(jmmNode.get("name"), name, symbolTable);
+        String varName = extractVarName(jmmNode.getChild(0));
+        if (varName == null) return null;
+
+        var id = TypeUtils.auxGetType(varName, name, symbolTable);
 
         if (!type.equals(id)) {
             var message = String.format("Invalid Assignment. Expected: %s, Reality: %s", type, id);
@@ -50,6 +52,15 @@ public class ArrayInitValidation extends AnalysisVisitor {
                         null)
                 );
             }
+        }
+        return null;
+    }
+
+    private String extractVarName(JmmNode node) {
+        if (node.getKind().equals("VarRefExpr")) {
+            return node.get("name");
+        } else if (node.getKind().equals("ArrayAccess")) {
+            return extractVarName(node.getChild(0));
         }
         return null;
     }

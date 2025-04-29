@@ -82,33 +82,49 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var rhs = exprVisitor.visit(right);
 
         StringBuilder code = new StringBuilder();
-
-        // Gerar código para a expressão do lado direito
         code.append(rhs.getComputation());
 
-        // Obter tipo e nome da variável do lado esquerdo
         Type thisType = types.getType(left, table);
         String typeString = ollirTypes.toOllirType(thisType);
-        String varName = left.get("name");
 
-        // Verificar se é uma field (variável da classe)
-        boolean isField = table.getFields().stream()
-                .anyMatch(field -> field.getName().equals(varName));
+        if (left.getKind().equals("ArrayAccess")) {
+            var arrayExpr = exprVisitor.visit(left.getChild(0));
+            var indexExpr = exprVisitor.visit(left.getChild(1));
 
-        if (isField) {
-            code.append("putfield(this, ")
-                    .append(varName).append(typeString)
-                    .append(", ").append(rhs.getCode())
-                    .append(").V").append(END_STMT);
+            code.append(arrayExpr.getComputation());
+            code.append(indexExpr.getComputation());
+
+            code.append(arrayExpr.getCode())
+                    .append("[")
+                    .append(indexExpr.getCode())
+                    .append("]")
+                    .append(typeString).append(SPACE)
+                    .append(ASSIGN)
+                    .append(typeString).append(SPACE)
+                    .append(rhs.getCode())
+                    .append(END_STMT);
+
         } else {
-            var varCode = varName + typeString;
-            code.append(varCode).append(SPACE)
-                    .append(ASSIGN).append(typeString).append(SPACE)
-                    .append(rhs.getCode()).append(END_STMT);
+            String varName = left.get("name");
+
+            boolean isField = table.getFields().stream()
+                    .anyMatch(field -> field.getName().equals(varName));
+
+            if (isField) {
+                code.append("putfield(this, ")
+                        .append(varName).append(typeString)
+                        .append(", ").append(rhs.getCode())
+                        .append(").V").append(END_STMT);
+            } else {
+                code.append(varName).append(typeString).append(SPACE)
+                        .append(ASSIGN).append(typeString).append(SPACE)
+                        .append(rhs.getCode()).append(END_STMT);
+            }
         }
 
         return code.toString();
     }
+
 
 
 
