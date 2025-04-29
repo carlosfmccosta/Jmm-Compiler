@@ -420,15 +420,29 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
-
         var id = node.get("name");
         Type type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
 
-        String code = id + ollirType;
+        StringBuilder computation = new StringBuilder();
 
-        return new OllirExprResult(code);
+        boolean isField = table.getFields().stream()
+                .anyMatch(field -> field.getName().equals(id));
+
+        if (isField) {
+            String temp = ollirTypes.nextTemp() + ollirType;
+            computation.append(temp).append(" :=").append(ollirType)
+                    .append(" getfield(this, ").append(id).append(ollirType)
+                    .append(")").append(ollirType).append(";\n");
+
+            return new OllirExprResult(temp, computation.toString());
+        }
+
+        // se for variável local ou parâmetro
+        return new OllirExprResult(id + ollirType);
     }
+
+
 
     /**
      * Default visitor. Visits every child node and return an empty result.

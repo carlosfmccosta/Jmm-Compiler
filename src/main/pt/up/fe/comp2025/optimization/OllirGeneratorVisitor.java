@@ -83,30 +83,33 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder();
 
-        // code to compute the children
+        // Gerar código para a expressão do lado direito
         code.append(rhs.getComputation());
 
-        // code to compute self
-        // statement has type of lhs
-        //Type thisType = types.getExprType(left);
+        // Obter tipo e nome da variável do lado esquerdo
         Type thisType = types.getType(left, table);
         String typeString = ollirTypes.toOllirType(thisType);
-        var varCode = left.get("name") + typeString;
+        String varName = left.get("name");
 
+        // Verificar se é uma field (variável da classe)
+        boolean isField = table.getFields().stream()
+                .anyMatch(field -> field.getName().equals(varName));
 
-        code.append(varCode);
-        code.append(SPACE);
-
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
-
-        code.append(rhs.getCode());
-
-        code.append(END_STMT);
+        if (isField) {
+            code.append("putfield(this, ")
+                    .append(varName).append(typeString)
+                    .append(", ").append(rhs.getCode())
+                    .append(").V").append(END_STMT);
+        } else {
+            var varCode = varName + typeString;
+            code.append(varCode).append(SPACE)
+                    .append(ASSIGN).append(typeString).append(SPACE)
+                    .append(rhs.getCode()).append(END_STMT);
+        }
 
         return code.toString();
     }
+
 
 
     private String visitReturn(JmmNode node, Void unused) {
@@ -197,10 +200,20 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
-        
+
+        var superName = table.getSuper();
+        if (superName != null && !superName.isEmpty()) {
+            code.append(" extends ").append(superName);
+        }
+
         code.append(L_BRACKET);
         code.append(NL);
         code.append(NL);
+
+        for (Symbol field : table.getFields()) {
+            String typeStr = ollirTypes.toOllirType(field.getType());
+            code.append(".field public ").append(field.getName()).append(typeStr).append(";").append(NL);
+        }
 
         code.append(buildConstructor());
         code.append(NL);
