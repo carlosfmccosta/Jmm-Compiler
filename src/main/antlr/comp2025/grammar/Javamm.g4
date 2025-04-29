@@ -30,7 +30,7 @@ program
 
 
 importDecl
-    : IMPORT ID ('.' ID)* ';'
+    : IMPORT name=ID ('.' name=ID)* ';'
     ;
 
 /*
@@ -58,7 +58,7 @@ type
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : ('public')? type name=ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* 'return' expr ';' '}'
+    : ('public')? type name=ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* stmt ';' '}'
     | ('public')? 'static' type name='main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
@@ -66,13 +66,15 @@ param
     : type name=ID
     ;
 
+
 stmt
     : '{' stmt* '}' #Chavetas
     | 'if' '(' expr ')' stmt ('else' stmt)? #Ifcondition
     | 'while' '(' expr ')' stmt #While
     | expr ';' #Virgula
-    | name=ID '=' expr ';' #Assignment
+    | expr '=' expr ';' #Assignment
     | name=ID '[' expr ']' '=' expr ';' #B
+    | RETURN expr #Return
     ;
 
 expr

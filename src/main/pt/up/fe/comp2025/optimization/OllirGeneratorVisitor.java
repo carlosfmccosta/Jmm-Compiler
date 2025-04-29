@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.optimization;
 
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
@@ -53,9 +54,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit("Ifcondition", this::visitIfElseStmt);
         addVisit("Chavetas", this::visitChavetas);
         addVisit("While", this::visitWhileStmt);
+        addVisit("Return", this::visitReturn);
 
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
     // ver getJmmchild
@@ -86,7 +88,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // code to compute self
         // statement has type of lhs
-        Type thisType = types.getExprType(left);
+        //Type thisType = types.getExprType(left);
+        Type thisType = types.getType(left, table);
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = left.get("name") + typeString;
 
@@ -133,6 +136,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitParam(JmmNode node, Void unused) {
+        System.out.println("DEBUG: Estou a visitar um param (boolean a;): " + node);
+
 
         var typeCode = ollirTypes.toOllirType(node.getChild(0));
         var id = node.get("name");

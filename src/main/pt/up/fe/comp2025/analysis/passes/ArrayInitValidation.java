@@ -21,8 +21,9 @@ public class ArrayInitValidation extends AnalysisVisitor {
 
     private Void checkAssignment(JmmNode jmmNode, SymbolTable symbolTable) {
         var name = jmmNode.getAncestor(Kind.METHOD_DECL).get().get("name");
-        var type = TypeUtils.getType(jmmNode.getChild(0),symbolTable);
-        var id = TypeUtils.auxGetType(jmmNode.get("name"), name, symbolTable);
+        var type = TypeUtils.getType(jmmNode.getChild(1),symbolTable);
+        var id =  TypeUtils.auxGetType(jmmNode.getChild(0).get("name"), name, symbolTable);
+        // var id = TypeUtils.auxGetType(jmmNode.get("name"), name, symbolTable);
 
         if (!type.equals(id)) {
             var message = String.format("Invalid Assignment. Expected: %s, Reality: %s", type, id);

@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.optimization;
 
+import com.sun.source.tree.NewArrayTree;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
@@ -50,18 +51,20 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit("Function", this::visitFunction);
         addVisit("FunctionCall", this::visitFunctionCall);
         addVisit("BinaryOp", this::visitBinExpr);
+        addVisit("And", this::visitBinExpr);
+        addVisit("Less", this::visitBinExpr);
 
 //        setDefaultVisit(this::defaultVisit);
     }
 
     private OllirExprResult visitBooleanLiteral(JmmNode node, Void unused) {
-        String value;
+        String valor;
         if (node.get("value").equals("true")) {
-            value = "1.bool";
+            valor = "1.bool";
         } else {
-            value = "0.bool";
+            valor = "0.bool";
         }
-        return new OllirExprResult(value);
+        return new OllirExprResult(valor);
     }
 
     private OllirExprResult visitVarRefExpr(JmmNode node, Void unused) {
@@ -373,6 +376,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
         System.out.println("DEBUG: Estou a visitar um binário: " + node);
 
+        for (var child : node.getChildren()) {
+            System.out.println("  Child: " + child.getKind() + " " + child.getAttributes());
+        }
+
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));
 
@@ -383,15 +390,19 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(rhs.getComputation());
 
         // code to compute self
-        Type resType = types.getExprType(node);
+        System.out.println("DEBUG: antes do resType: ");
+        Type resType = types.getType(node, table);
+        System.out.println("DEBUG: resType: ");
         String resOllirType = ollirTypes.toOllirType(resType);
+        System.out.println("DEBUG: depois do resOllirType: ");
         String code = ollirTypes.nextTemp() + resOllirType;
+        System.out.println("DEBUG: depois do code: ");
 
         computation.append(code).append(SPACE)
                 .append(ASSIGN).append(resOllirType).append(SPACE)
                 .append(lhs.getCode()).append(SPACE);
 
-        Type type = types.getExprType(node);
+        Type type = types.getType(node, table);
         computation.append(node.get("op")).append(ollirTypes.toOllirType(type)).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 

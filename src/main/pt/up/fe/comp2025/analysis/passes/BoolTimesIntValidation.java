@@ -18,6 +18,7 @@ public class BoolTimesIntValidation extends AnalysisVisitor {
         addVisit("BinaryOp", this::checkBoolTimesInt);
     }
 
+
     private Void checkBoolTimesInt(JmmNode jmmNode, SymbolTable symbolTable) {
         var firstType = TypeUtils.getType(jmmNode.getChild(0), symbolTable);
         var secondType = TypeUtils.getType(jmmNode.getChild(1), symbolTable);
