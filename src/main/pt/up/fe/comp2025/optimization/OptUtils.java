@@ -47,7 +47,7 @@ public class OptUtils {
 
     public String toOllirType(Type type) {
         if(type.isArray()){
-            return ".array.i132";
+            return ".array.i32";
         }
         return toOllirType(type.getName());
     }
