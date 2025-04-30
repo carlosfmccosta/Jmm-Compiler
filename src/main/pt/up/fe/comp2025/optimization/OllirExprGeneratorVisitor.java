@@ -97,7 +97,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         var child = visit(node.getChild(0));
 
         String tipo = ".array.i32";
-        String code = ollirTypes.nextTemp() + tipo;
+        String code = ollirTypes.nextTemp("tmp") + tipo;
 
         computation.append(child.getComputation());
         computation.append(code).append(" :=").append(tipo);
@@ -110,7 +110,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitID(JmmNode node, Void unused){
         StringBuilder computation = new StringBuilder();
         var tipo = node.get("name");
-        var code = ollirTypes.nextTemp() + "." + tipo;
+        var code = ollirTypes.nextTemp("tmp") + "." + tipo;
 
         computation.append(code).append(" :=.").append(tipo).append(" new(");
         computation.append(tipo).append(").").append(tipo).append(END_STMT);
@@ -126,7 +126,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         var child = visit(node.getChild(0));
 
         String tipo = ".i32";
-        String code = ollirTypes.nextTemp() + tipo;
+        String code = ollirTypes.nextTemp("tmp") + tipo;
 
         computation.append(child.getComputation());
         computation.append(code).append(" :=").append(tipo);
@@ -161,7 +161,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitImports(JmmNode node){
         StringBuilder computation = new StringBuilder();
         String tipo = ollirTypes.toOllirType(getReturnType(node));
-        var code = ollirTypes.nextTemp() + tipo;
+        var code = ollirTypes.nextTemp("tmp") + tipo;
 
         ArrayList<OllirExprResult> argumentos = new ArrayList<>();
         for(int i = 1; i < node.getNumChildren(); i++){
@@ -193,7 +193,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitAuxFunctionCall (JmmNode node) {
         StringBuilder computation = new StringBuilder();
         String tipo = ollirTypes.toOllirType(getReturnType(node));
-        var code = ollirTypes.nextTemp() + tipo;
+        var code = ollirTypes.nextTemp("tmp") + tipo;
 
         ArrayList<OllirExprResult> args = new ArrayList<>();
         for (int i = 1; i < node.getNumChildren(); i++) {
@@ -243,7 +243,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     private OllirExprResult visitField (JmmNode node , String tipo){
         StringBuilder computation = new StringBuilder();
-        var code = ollirTypes.nextTemp() + tipo;
+        var code = ollirTypes.nextTemp("tmp") + tipo;
         computation.append(code).append(" :=");
         computation.append(tipo).append(" getfield(");
         computation.append("this, ");
@@ -257,7 +257,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         StringBuilder computation = new StringBuilder();
         String nome = node.get("name");
         String tipo = ollirTypes.toOllirType(table.getReturnType(nome));
-        var code = ollirTypes.nextTemp() + tipo;
+        var code = ollirTypes.nextTemp("tmp") + tipo;
 
         ArrayList<OllirExprResult> argumentos = new ArrayList<>();
         for(int i = 1; i < node.getNumChildren(); i++){
@@ -326,7 +326,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         var childright = visit(node.getChild(1));
 
         String tipo = ".i32";
-        String code = ollirTypes.nextTemp() + tipo;
+        String code = ollirTypes.nextTemp("tmp") + tipo;
 
         computation.append(childleft.getComputation()).append(childright.getComputation());
         computation.append(code).append(" :=").append(tipo);
@@ -341,7 +341,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         int num_childs = node.getNumChildren();
 
         String tipo = ".array.i32";
-        String code = ollirTypes.nextTemp() + tipo;
+        String code = ollirTypes.nextTemp("tmp") + tipo;
 
         ArrayList<OllirExprResult> expressoes = new ArrayList<>();
         for(var child : node.getChildren()){
@@ -395,7 +395,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         System.out.println("DEBUG: resType: ");
         String resOllirType = ollirTypes.toOllirType(resType);
         System.out.println("DEBUG: depois do resOllirType: ");
-        String code = ollirTypes.nextTemp() + resOllirType;
+        String code = ollirTypes.nextTemp("tmp") + resOllirType;
         System.out.println("DEBUG: depois do code: ");
 
         computation.append(code).append(SPACE)
@@ -429,7 +429,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .anyMatch(field -> field.getName().equals(id));
 
         if (isField) {
-            String temp = ollirTypes.nextTemp() + ollirType;
+            String temp = ollirTypes.nextTemp("tmp") + ollirType;
             computation.append(temp).append(" :=").append(ollirType)
                     .append(" getfield(this, ").append(id).append(ollirType)
                     .append(")").append(ollirType).append(";\n");

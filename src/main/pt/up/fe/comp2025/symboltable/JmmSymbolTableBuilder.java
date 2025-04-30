@@ -116,10 +116,9 @@ public class JmmSymbolTableBuilder {
         for (var importDecl : root.getChildren(Kind.IMPORT_DECL)) {
             List<String> parts = new ArrayList<>();
 
-            // Trata o path (que pode vir como lista tipo "[java, util]")
             if (importDecl.hasAttribute("path")) {
                 String rawPath = importDecl.get("path")
-                        .replaceAll("[\\[\\] ]", ""); // remove [ ] e espaços
+                        .replaceAll("[\\[\\] ]", "");
                 if (!rawPath.isEmpty()) {
                     for (String part : rawPath.split(",")) {
                         parts.add(part);
@@ -127,10 +126,8 @@ public class JmmSymbolTableBuilder {
                 }
             }
 
-            // Adiciona o nome final
             parts.add(importDecl.get("name"));
 
-            // Junta tudo com "." e adiciona à lista
             imports.add(String.join(".", parts));
         }
 

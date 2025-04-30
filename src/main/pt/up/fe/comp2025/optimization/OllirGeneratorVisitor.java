@@ -184,10 +184,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitMethodDecl(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder(".method ");
 
-        boolean isPublic = node.getBoolean("isPublic", false);
-
-        if (isPublic) {
+        if (node.hasAttribute("isPublic") && node.get("isPublic").equals("true")) {
             code.append("public ");
+        }
+
+        if (node.hasAttribute("name") && node.get("name").equals("main")) {
+            code.append("static ");
         }
 
         // name

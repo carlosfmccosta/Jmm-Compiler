@@ -58,8 +58,8 @@ type
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : ('public')? type name=ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* stmt ';' '}'
-    | ('public')? 'static' type name='main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
+    : ((public_='public' {$isPublic=true;})? type name=ID '(' ( param ( ',' param )* )? ')' '{' ( varDecl )* ( stmt )* stmt ';' '}')
+    | ((public_='public' {$isPublic=true;})? 'static' type name='main' '(' 'String' '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}')
     ;
 
 param
