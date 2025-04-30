@@ -158,7 +158,7 @@ public class JmmSymbolTableBuilder {
             var name = method.get("name");
             var locals = method.getChildren(VAR_DECL).stream()
                     // TODO: When you support new types, this code has to be updated
-                    .map(varDecl -> new Symbol(TypeUtils.getExprType(varDecl), varDecl.get("name")))
+                    .map(varDecl -> new Symbol(TypeUtils.convertType(varDecl.getChild(0)), varDecl.get("name")))
                     .toList();
 
 

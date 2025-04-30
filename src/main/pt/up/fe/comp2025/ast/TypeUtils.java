@@ -105,6 +105,8 @@ public class TypeUtils {
                         return param.getType();
                     }
                 }
+
+                return new Type("undefined", false);
             case "Negation":
                 return new Type("boolean", false);
             case "ID":
@@ -119,10 +121,11 @@ public class TypeUtils {
                 return new Type("int", false);
             case "Function":
                 return new Type("int", true);
-            case "FunctionCall":
-                if (table.getReturnType(expr.get("name")) != null) {
-                    return table.getReturnType(expr.get("name"));
-                }
+            case "FunctionCall": {
+                var retType = table.getReturnType(expr.get("name"));
+                if (retType != null) return retType;
+                return new Type("void", false); // fallback
+            }
             case "Less":
                 return new Type("boolean", false);
             case "And":
