@@ -148,9 +148,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             return visitAuxFunctionCall(node);
         }
 
-        var imports = table.getImports();
-        for(var my_import : imports) {
-            if (my_import.equals(first.get("name"))) {
+
+        for (String my_import : table.getImports()) {
+            if (my_import.endsWith("." + first.get("name")) || my_import.equals(first.get("name"))) {
                 return visitImports(node);
             }
         }
