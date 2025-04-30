@@ -418,7 +418,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(code, computation);
     }
 
-
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
         var id = node.get("name");
         Type type = types.getExprType(node);
@@ -441,8 +440,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         // se for variável local ou parâmetro
         return new OllirExprResult(id + ollirType);
     }
-
-
 
     /**
      * Default visitor. Visits every child node and return an empty result.

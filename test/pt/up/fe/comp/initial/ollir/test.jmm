@@ -1,12 +1,15 @@
-class CompileAssignment {
+import io;
 
-    public int foo(int a) {
-        int b;
+class Arithmetic_less {
+	public static void main(String[] args) {
+		boolean a;
 
-        b = 2;
-
-        a = b;
-
-        return b;
-    }
+		a = 10 < 20;
+		
+		if(a) {
+			io.print(1);
+		} else {
+			io.print(0);		
+		}
+	}
 }

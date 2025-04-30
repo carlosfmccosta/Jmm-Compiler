@@ -7,6 +7,7 @@ import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
@@ -55,6 +56,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit("Chavetas", this::visitChavetas);
         addVisit("While", this::visitWhileStmt);
         addVisit("Return", this::visitReturn);
+        addVisit("ImportDeclaracao", this::visitImport);
 
 
         setDefaultVisit(this::defaultVisit);
@@ -164,6 +166,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String code = id + typeCode;
 
         return code;
+    }
+
+    private String visitImport(JmmNode node, Void unused) {
+        StringBuilder importPath = new StringBuilder();
+
+        for (var child : node.getChildren()) {
+            importPath.append(child.get("name")).append(".");
+        }
+
+        importPath.append(node.get("name"));
+
+        return "import " + importPath.toString() + ";\n";
     }
 
 

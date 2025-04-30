@@ -28,16 +28,16 @@ program
     : (importDecl)* classDecl EOF
     ;
 
-
-importDecl
-    : IMPORT name=ID ('.' name=ID)* ';'
-    ;
-
 /*
 importDecl
-   : IMPORT (path+=ID '.')* name=ID ';' #ImportDeclaration
-   ;
+    : IMPORT name=ID ('.' name=ID)* ';' #ImportDeclaracao
+    ;
 */
+
+importDecl
+   : IMPORT (path+=ID '.')* name=ID ';' #ImportDeclaracao
+   ;
+
 
 classDecl
     : CLASS name=ID ('extends' superName=ID )? '{' (varDecl)* (methodDecl)* '}'
