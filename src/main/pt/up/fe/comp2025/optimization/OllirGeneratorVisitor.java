@@ -195,12 +195,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         // name
         var name = node.get("name");
         code.append(name);
+        boolean isMain = node.get("name").equals("main");
 
-        // params
-        String paramsCode = node.getChildren(PARAM).stream()
-                .map(this::visit)
-                .collect(Collectors.joining(", "));
-        code.append("(").append(paramsCode).append(")");
+        if (isMain) {
+            code.append("(args.array.String)");
+        } else {
+            String paramsCode = node.getChildren(PARAM).stream()
+                    .map(this::visit)
+                    .collect(Collectors.joining(", "));
+            code.append("(").append(paramsCode).append(")");
+        }
 
         // return type
         Type returnType = table.getReturnType(name);

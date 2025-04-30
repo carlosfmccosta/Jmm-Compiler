@@ -1,20 +1,27 @@
-import io;
-import Quicksort;
+import ioPlus;
+class ComplexArrayAccess {
 
-class CompileBasic extends Quicksort {
-
-    public int method1() {
-        int intLocal1;
-        boolean boolLocal1;
-
-        return 0;
+    public int func(int a) {
+        return a;
     }
 
-    public boolean method2(int intParam1, boolean boolParam1) {
-        return boolParam1;
-    }
+	public static void main(String[] args) {
+	    int[] a;
+        int i;
+        ComplexArrayAccess d;
+        d = new ComplexArrayAccess();
+        a = new int[5];
+        a[0] = 1;
+		a[1] = 2;
+		a[2] = 3;
+		a[3] = 4;
+		a[4] = 5;
+        i = 1;
+        ioPlus.printResult(a[d.func(0)]);
+        ioPlus.printResult(a[i]);
+        ioPlus.printResult(a[4/2]);
+        ioPlus.printResult(a[a[2]]);
+        ioPlus.printResult(a[a.length -1 ]);
 
-
-    public static void main(String[] args) {
-    }
+	}
 }
