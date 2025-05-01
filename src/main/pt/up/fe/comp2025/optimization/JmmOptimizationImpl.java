@@ -25,7 +25,22 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
 
-        //TODO: Do your AST-based optimizations here
+        // Flag que indica se houve alguma mudança
+        boolean changes;
+
+        do {
+            changes = false;
+
+            // aplicar constant propagation
+            boolean propagationChanges = constantPropagation(semanticsResult);
+            changes = changes || propagationChanges; //true se houve mudanças na constant propagation
+
+            // aplicar constant folding
+            boolean foldingChanges = constantFolding(semanticsResult);
+            changes = changes || foldingChanges; //true se houve mudanças na constant folding
+
+
+        } while (changes); // enquanto houver mudanças, continuar a otimização
 
         return semanticsResult;
     }
@@ -36,6 +51,20 @@ public class JmmOptimizationImpl implements JmmOptimization {
         //TODO: Do your OLLIR-based optimizations here
 
         return ollirResult;
+    }
+
+
+
+    //TODO: IMPLEMENTAR AS FUNÇÕES SEGUINTES
+
+    //Constant Propagation
+    private boolean constantPropagation(JmmSemanticsResult semanticsResult) {
+        return false; //Placeholder
+    }
+
+    //Constant Folding
+    private boolean constantFolding(JmmSemanticsResult semanticsResult) {
+        return false; //placeholder
     }
 
 
