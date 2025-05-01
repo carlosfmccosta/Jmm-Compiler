@@ -82,6 +82,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var left = node.getChild(0);
         var right = node.getChild(1);
         var rhs = exprVisitor.visit(right);
+        System.out.println("DEBUG antes do mm " );
+        var mm = node.getAncestor(METHOD_DECL).get().get("name");
+        System.out.println("DEBUG depois do mm " );
+
+        for (Symbol field : table.getFields()) {
+            System.out.println("DEBUG for " );
+            if (field.getName().equals(left.get("name")) && !(isLocal(left.get("name"), mm, table))) {
+                System.out.println("DEBUG dentro do if " );
+                String typeString = ollirTypes.toOllirType(field.getType());
+                return "putfield(this, " + field.getName() + typeString + ", " + rhs.getCode() + ").V;\n";
+            }
+        }
 
         StringBuilder code = new StringBuilder();
         code.append(rhs.getComputation());
@@ -111,7 +123,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
             boolean isField = table.getFields().stream()
                     .anyMatch(field -> field.getName().equals(varName));
-
+/*
             if (isField) {
                 code.append("putfield(this, ")
                         .append(varName).append(typeString)
@@ -121,13 +133,21 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 code.append(varName).append(typeString).append(SPACE)
                         .append(ASSIGN).append(typeString).append(SPACE)
                         .append(rhs.getCode()).append(END_STMT);
-            }
+            }*/
         }
 
         return code.toString();
     }
 
-
+    private boolean isLocal(String name, String methodName, SymbolTable table) {
+        System.out.println("DEBUG Entrei na funçao isLocal" );
+        for (var local : table.getLocalVariables(methodName)) {
+            if (local.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
 
     private String visitReturn(JmmNode node, Void unused) {
