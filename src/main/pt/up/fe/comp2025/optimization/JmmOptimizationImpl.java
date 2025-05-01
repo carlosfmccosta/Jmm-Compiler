@@ -3,6 +3,8 @@ package pt.up.fe.comp2025.optimization;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2025.CompilerConfig;
+import pt.up.fe.comp2025.ConfigOptions;
 
 import java.util.Collections;
 
@@ -24,23 +26,27 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
+        
+        if (CompilerConfig.getOptimize(semanticsResult.getConfig())){
 
-        // Flag que indica se houve alguma mudança
-        boolean changes;
+            // Flag que indica se houve alguma mudança
+            boolean changes;
 
-        do {
-            changes = false;
+            do {
+                changes = false;
 
-            // aplicar constant propagation
-            boolean propagationChanges = constantPropagation(semanticsResult);
-            changes = changes || propagationChanges; //true se houve mudanças na constant propagation
+                // aplicar constant propagation
+                boolean propagationChanges = constantPropagation(semanticsResult);
+                changes = changes || propagationChanges; //true se houve mudanças na constant propagation
 
-            // aplicar constant folding
-            boolean foldingChanges = constantFolding(semanticsResult);
-            changes = changes || foldingChanges; //true se houve mudanças na constant folding
+                // aplicar constant folding
+                boolean foldingChanges = constantFolding(semanticsResult);
+                changes = changes || foldingChanges; //true se houve mudanças na constant folding
 
 
-        } while (changes); // enquanto houver mudanças, continuar a otimização
+            } while (changes); // enquanto houver mudanças, continuar a otimização
+
+        }
 
         return semanticsResult;
     }
