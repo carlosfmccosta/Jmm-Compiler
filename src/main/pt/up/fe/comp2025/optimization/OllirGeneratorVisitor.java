@@ -82,21 +82,39 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var left = node.getChild(0);
         var right = node.getChild(1);
         var rhs = exprVisitor.visit(right);
+        System.out.println("DEBUG rhs" + rhs );
         System.out.println("DEBUG antes do mm " );
-        var mm = node.getAncestor(METHOD_DECL).get().get("name");
+        var methodName = node.getAncestor(METHOD_DECL).get().get("name");
         System.out.println("DEBUG depois do mm " );
+
+        String aux;
 
         for (Symbol field : table.getFields()) {
             System.out.println("DEBUG for " );
-            if (field.getName().equals(left.get("name")) && !(isLocal(left.get("name"), mm, table))) {
+            if (field.getName().equals(left.get("name")) && !(isLocal(left.get("name"), methodName, table))) {
                 System.out.println("DEBUG dentro do if " );
                 String typeString = ollirTypes.toOllirType(field.getType());
                 return "putfield(this, " + field.getName() + typeString + ", " + rhs.getCode() + ").V;\n";
             }
         }
 
+
+
         StringBuilder code = new StringBuilder();
         code.append(rhs.getComputation());
+
+        for (Symbol field : table.getFields()) {
+            if (right.hasAttribute("name")) {
+                if (field.getName().equals(right.get("name"))) {
+                    String label = ollirTypes.nextTemp();
+                    aux = label;
+                    code.append(label).append(ollirTypes.toOllirType(field.getType())).append(" := ")
+                            .append(ollirTypes.toOllirType(field.getType())).append("getfield(this, ").append(right.get("name"))
+                            .append(ollirTypes.toOllirType(field.getType())).append(")").append(ollirTypes.toOllirType(field.getType())).append(";\n");
+
+                }
+            }
+        }
 
         Type thisType = types.getType(left, table);
         String typeString = ollirTypes.toOllirType(thisType);
@@ -121,21 +139,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         } else {
             String varName = left.get("name");
 
-            boolean isField = table.getFields().stream()
-                    .anyMatch(field -> field.getName().equals(varName));
-/*
-            if (isField) {
-                code.append("putfield(this, ")
-                        .append(varName).append(typeString)
-                        .append(", ").append(rhs.getCode())
-                        .append(").V").append(END_STMT);
-            } else {
-                code.append(varName).append(typeString).append(SPACE)
-                        .append(ASSIGN).append(typeString).append(SPACE)
-                        .append(rhs.getCode()).append(END_STMT);
-            }*/
+            code.append(varName).append(typeString).append(SPACE)
+                    .append(ASSIGN).append(typeString).append(SPACE)
+                    .append(rhs.getCode()).append(END_STMT);
         }
-
+        System.out.println("DEBUG return:  " + code.toString());
         return code.toString();
     }
 
@@ -157,11 +165,22 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         //get method's return type from symbol table
         String methodName = node.getAncestor(METHOD_DECL).get().get("name");
         Type retType = table.getReturnType(methodName);
+        System.out.println("DEBUG: retType: " + ollirTypes.toOllirType(retType));
         String ollirType = ollirTypes.toOllirType(retType); //return type in ollir format
 
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
-
+         if (node.getChild(0).hasAttribute("name")) {
+             if (!isLocal(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table)) {
+                 System.out.println("DEBUG: child name: " + node.getChild(0).get("name"));
+                 String label = ollirTypes.nextTemp();
+                 System.out.println("DEBUG: label: " + label);
+                 var nameId = node.getChild(0).get("name");
+                 return code.append(label).append(ollirType).append(" :=").append(ollirType).append(" ").append("getfield(this, ")
+                         .append(nameId).append(ollirType).append(")").append(ollirType).append(";\n")
+                         .append("ret").append(ollirType).append(" ").append(label).append(ollirType).append(";\n").toString();
+             }
+         }
 
         code.append(expr.getComputation());
 
