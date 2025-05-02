@@ -1,12 +1,15 @@
 package pt.up.fe.comp2025.optimization;
 
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
+import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp2025.CompilerConfig;
 import pt.up.fe.comp2025.ConfigOptions;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -65,8 +68,66 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     //Constant Propagation
     private boolean constantPropagation(JmmSemanticsResult semanticsResult) {
-        return false; //Placeholder
+        JmmNode rootNode = semanticsResult.getRootNode();
+        Map<String, String> constants = new HashMap<>(); //maps variable names to their constant values
+        return propagateNodeConstants(rootNode, constants);
     }
+
+    private boolean propagateNodeConstants(JmmNode node, Map<String, String> constants) {
+        System.out.println("DEBUG: Constants map: " + constants);
+        System.out.println("DEBUG: Visiting node: " + node);
+        System.out.println("DEBUG: Current AST:");
+        System.out.println(node.toTree());
+        
+        boolean changes = false;
+
+        //Em caso de node ser um assignment
+        //Adicionar o valor da variável (se for uma constante) ao mapa de constantes
+        if (node.getKind().equals("Assignment")) {
+            JmmNode varNode = node.getChild(0);
+            JmmNode valueNode = node.getChild(1);
+
+            if (varNode.getKind().equals("VarRefExpr")) {
+                String varName = varNode.get("name");
+
+                if (valueNode.getKind().equals("IntegerLiteral") || valueNode.getKind().equals("BooleanLiteral")) {
+                    String value = valueNode.get("value");
+                    constants.put(varName, value);
+                } else {
+                    constants.remove(varName); // remover variável se não for constante
+                }
+            }
+        }
+
+        //Caso node seja uma variável
+        //Substituir o valor da variável pelo valor constante
+        if (node.getKind().equals("VarRefExpr") && !node.getParent().getKind().equals("Assignment")) {
+            String varName = node.get("name");
+            if (constants.containsKey(varName)) {
+                String constantValue = constants.get(varName);
+                /*
+                if (!node.hasAttribute("value") || !node.get("value").equals(constantValue)) {
+                    node.put("value", constantValue); // substituir o valor da variável pelo valor constante
+                    changes = true;
+                }*/
+                if (!node.get("name").equals(constantValue)) {
+                    node.put("name", constantValue); // substituir o valor da variável pelo valor constante
+                    changes = true;
+                }
+            }
+        }
+
+
+        //Recursão para os filhos do nó
+        for (JmmNode child : node.getChildren()) {
+            changes = propagateNodeConstants(child, constants) || changes; //se houver mudanças nos filhos, atualizar a flag
+        }
+
+        return changes;
+
+    }
+
+    
 
     //Constant Folding
     private boolean constantFolding(JmmSemanticsResult semanticsResult) {
