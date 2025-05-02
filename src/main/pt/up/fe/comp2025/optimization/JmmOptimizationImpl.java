@@ -101,7 +101,10 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         //Caso node seja uma variável
         //Substituir o valor da variável pelo valor constante
-        if (node.getKind().equals("VarRefExpr") && !node.getParent().getKind().equals("Assignment")) {
+        if (
+            node.getKind().equals("VarRefExpr") && //node é um id
+            !(node.getParent().getKind().equals("Assignment") && node.getParent().getChild(0).equals(node)) //mas não é a parte esquerda de um assignment
+        ) {
             String varName = node.get("name");
             if (constants.containsKey(varName)) {
                 String constantValue = constants.get(varName);
@@ -115,6 +118,28 @@ public class JmmOptimizationImpl implements JmmOptimization {
                     changes = true;
                 }
             }
+        }
+
+        // Ciclos While requerem cuidado especial
+        if (node.getKind().equals("While")) {
+            //processar condição
+            JmmNode conditionNode = node.getChild(0);
+            changes = propagateNodeConstants(conditionNode, constants) || changes;
+
+            //processar body
+            JmmNode bodyNode = node.getChild(1);
+            Map<String, String> bodyConstants = new HashMap<>(constants);
+            boolean bodyChanges = propagateNodeConstants(bodyNode, bodyConstants);
+
+            //comparar constantes antes e depois do loop
+            for (String var : constants.keySet()) {     //por cada constante
+                if (!bodyConstants.containsKey(var) || //se constante não estiver no body (por ter sido removida)
+                    !bodyConstants.get(var).equals(constants.get(var))) { //ou for diferente da constante do body
+                    constants.remove(var); //constantes mudadas no body são removidas
+                }
+            }
+
+            changes = changes || bodyChanges;
         }
 
 
