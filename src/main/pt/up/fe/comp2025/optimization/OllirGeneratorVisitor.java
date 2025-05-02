@@ -123,10 +123,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             var arrayExpr = exprVisitor.visit(left.getChild(0));
             var indexExpr = exprVisitor.visit(left.getChild(1));
 
-            code.append(arrayExpr.getComputation());
-            code.append(indexExpr.getComputation());
-
-            code.append(arrayExpr.getCode())
+            System.out.println("DEBUG arrayExpr.getCode()" + left.getChild(0).get("name") );
+            code.append(left.getChild(0).get("name"))
                     .append("[")
                     .append(indexExpr.getCode())
                     .append("]")

@@ -1,16 +1,23 @@
-import io;
+import ioPlus;
+class ArrayAccess {
 
-class Arithmetic_and {
-	public static void main(String[] args) {
-		boolean a;
+	public int foo(int[] a) {
+		int result;
 
-		a = true && false;
+		result = a[0];
+		result = a[1] + a[2];
+		result = result + a[3];
+		result = 1 + a[4];
 
-		if(a) {
-			io.print(1);
-		} else {
-			io.print(0);
-		}
+	    a[0] = 1;
+		a[1] = 2;
+		a[2] = 3;
+		a[3] = 4;
+		a[4] = 5;
 
+
+		return result;
 	}
+
+
 }
