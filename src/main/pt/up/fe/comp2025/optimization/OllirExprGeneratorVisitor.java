@@ -51,7 +51,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit("Function", this::visitFunction);
         addVisit("FunctionCall", this::visitFunctionCall);
         addVisit("BinaryOp", this::visitBinExpr);
-        addVisit("And", this::visitBinExpr);
+        addVisit("And", this::visitAnd);
         addVisit("Less", this::visitBinExpr);
 
 //        setDefaultVisit(this::defaultVisit);
@@ -370,6 +370,30 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String ollirIntType = ollirTypes.toOllirType(intType);
         String code = node.get("value") + ollirIntType;
         return new OllirExprResult(code);
+    }
+
+    private OllirExprResult visitAnd(JmmNode node, Void unused){
+        StringBuilder computation = new StringBuilder();
+
+        OllirExprResult my_left = visit(node.getChild(0));
+        OllirExprResult my_right = visit(node.getChild(1));
+
+        String code = ollirTypes.nextTemp() + ".bool";
+        String true_cond = ollirTypes.nextTemp("then");
+        String fim = ollirTypes.nextTemp("endif");
+
+        computation.append(my_left.getComputation());
+
+        computation.append("if (").append(my_left.getCode()).append(") goto ").append(true_cond).append(";\n");
+        computation.append("and").append(code).append(" :=.bool 0.bool;\n");
+        computation.append("goto ").append(fim).append(";\n");
+
+        computation.append(true_cond).append(":\n");
+        computation.append(my_right.getComputation());
+        computation.append(code).append(" :=.bool ").append(my_right.getCode()).append(";\n");
+        computation.append(fim).append(":\n");
+
+        return new OllirExprResult(code, computation.toString());
     }
 
 

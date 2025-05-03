@@ -82,9 +82,39 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var left = node.getChild(0);
         var right = node.getChild(1);
         var rhs = exprVisitor.visit(right);
+        System.out.println("DEBUG rhs" + rhs );
+        System.out.println("DEBUG antes do mm " );
+        var methodName = node.getAncestor(METHOD_DECL).get().get("name");
+        System.out.println("DEBUG depois do mm " );
+
+        String aux;
+
+        for (Symbol field : table.getFields()) {
+            System.out.println("DEBUG for " );
+            if (field.getName().equals(left.get("name")) && !(isLocal(left.get("name"), methodName, table))) {
+                System.out.println("DEBUG dentro do if " );
+                String typeString = ollirTypes.toOllirType(field.getType());
+                return "putfield(this, " + field.getName() + typeString + ", " + rhs.getCode() + ").V;\n";
+            }
+        }
+
+
 
         StringBuilder code = new StringBuilder();
         code.append(rhs.getComputation());
+
+        for (Symbol field : table.getFields()) {
+            if (right.hasAttribute("name")) {
+                if (field.getName().equals(right.get("name"))) {
+                    String label = ollirTypes.nextTemp();
+                    aux = label;
+                    code.append(label).append(ollirTypes.toOllirType(field.getType())).append(" := ")
+                            .append(ollirTypes.toOllirType(field.getType())).append("getfield(this, ").append(right.get("name"))
+                            .append(ollirTypes.toOllirType(field.getType())).append(")").append(ollirTypes.toOllirType(field.getType())).append(";\n");
+
+                }
+            }
+        }
 
         Type thisType = types.getType(left, table);
         String typeString = ollirTypes.toOllirType(thisType);
@@ -93,10 +123,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             var arrayExpr = exprVisitor.visit(left.getChild(0));
             var indexExpr = exprVisitor.visit(left.getChild(1));
 
-            code.append(arrayExpr.getComputation());
-            code.append(indexExpr.getComputation());
-
-            code.append(arrayExpr.getCode())
+            System.out.println("DEBUG arrayExpr.getCode()" + left.getChild(0).get("name") );
+            code.append(left.getChild(0).get("name"))
                     .append("[")
                     .append(indexExpr.getCode())
                     .append("]")
@@ -109,24 +137,37 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         } else {
             String varName = left.get("name");
 
-            boolean isField = table.getFields().stream()
-                    .anyMatch(field -> field.getName().equals(varName));
-
-            if (isField) {
-                code.append("putfield(this, ")
-                        .append(varName).append(typeString)
-                        .append(", ").append(rhs.getCode())
-                        .append(").V").append(END_STMT);
-            } else {
-                code.append(varName).append(typeString).append(SPACE)
-                        .append(ASSIGN).append(typeString).append(SPACE)
-                        .append(rhs.getCode()).append(END_STMT);
-            }
+            code.append(varName).append(typeString).append(SPACE)
+                    .append(ASSIGN).append(typeString).append(SPACE)
+                    .append(rhs.getCode()).append(END_STMT);
         }
-
+        System.out.println("DEBUG return:  " + code.toString());
         return code.toString();
     }
 
+    private boolean isLocal(String name, String methodName, SymbolTable table) {
+        System.out.println("DEBUG Entrei na funçao isLocal" );
+        System.out.println("DEBUG antes do for");
+        for (var local : table.getLocalVariables(methodName)) {
+            System.out.println("DEBUG depois do for");
+            System.out.println("DEBUG variaveis locais : " + local);
+            if (local.getName().equals(name)) {
+                System.out.println("DEBUG local da return de true");
+                return true;
+            }
+        }
+        System.out.println("DEBUG local da return de false");
+        return false;
+    }
+
+    private boolean isParam(String name, String methodName, SymbolTable table) {
+        for (var param : table.getParameters(methodName)) {
+            if (param.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
 
 
@@ -137,13 +178,26 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         //get method's return type from symbol table
         String methodName = node.getAncestor(METHOD_DECL).get().get("name");
         Type retType = table.getReturnType(methodName);
+        System.out.println("DEBUG: retType: " + ollirTypes.toOllirType(retType));
         String ollirType = ollirTypes.toOllirType(retType); //return type in ollir format
 
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
-
+         if (node.getChild(0).hasAttribute("name")) {
+             if (!(isLocal(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table) || isParam(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table))) {
+                 System.out.println("DEBUG: child name: " + node.getChild(0).get("name"));
+                 String label = ollirTypes.nextTemp();
+                 System.out.println("DEBUG: label: " + label);
+                 var nameId = node.getChild(0).get("name");
+                 return code.append(label).append(ollirType).append(" :=").append(ollirType).append(" ").append("getfield(this, ")
+                         .append(nameId).append(ollirType).append(")").append(ollirType).append(";\n")
+                         .append("ret").append(ollirType).append(" ").append(label).append(ollirType).append(";\n").toString();
+             }
+         }
 
         code.append(expr.getComputation());
+        System.out.println("DEBUG: computation do child 0 do return: " + expr.getComputation());
+
 
         code.append("ret").append(ollirType);
         if (!retType.getName().equals("void")) {
@@ -154,7 +208,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
-
 
     private String visitParam(JmmNode node, Void unused) {
         System.out.println("DEBUG: Estou a visitar um param (boolean a;): " + node);
