@@ -147,13 +147,28 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private boolean isLocal(String name, String methodName, SymbolTable table) {
         System.out.println("DEBUG Entrei na funçao isLocal" );
+        System.out.println("DEBUG antes do for");
         for (var local : table.getLocalVariables(methodName)) {
+            System.out.println("DEBUG depois do for");
+            System.out.println("DEBUG variaveis locais : " + local);
             if (local.getName().equals(name)) {
+                System.out.println("DEBUG local da return de true");
+                return true;
+            }
+        }
+        System.out.println("DEBUG local da return de false");
+        return false;
+    }
+
+    private boolean isParam(String name, String methodName, SymbolTable table) {
+        for (var param : table.getParameters(methodName)) {
+            if (param.getName().equals(name)) {
                 return true;
             }
         }
         return false;
     }
+
 
 
     private String visitReturn(JmmNode node, Void unused) {
@@ -169,7 +184,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
          if (node.getChild(0).hasAttribute("name")) {
-             if (!isLocal(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table)) {
+             if (!(isLocal(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table) || isParam(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table))) {
                  System.out.println("DEBUG: child name: " + node.getChild(0).get("name"));
                  String label = ollirTypes.nextTemp();
                  System.out.println("DEBUG: label: " + label);
@@ -181,6 +196,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
          }
 
         code.append(expr.getComputation());
+        System.out.println("DEBUG: computation do child 0 do return: " + expr.getComputation());
+
 
         code.append("ret").append(ollirType);
         if (!retType.getName().equals("void")) {
@@ -191,7 +208,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
-
 
     private String visitParam(JmmNode node, Void unused) {
         System.out.println("DEBUG: Estou a visitar um param (boolean a;): " + node);
