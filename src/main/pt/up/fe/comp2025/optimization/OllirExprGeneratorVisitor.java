@@ -379,13 +379,13 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         OllirExprResult my_right = visit(node.getChild(1));
 
         String code = ollirTypes.nextTemp() + ".bool";
-        String true_cond = ollirTypes.nextTemp();
-        String fim = ollirTypes.nextTemp();
+        String true_cond = ollirTypes.nextTemp("then");
+        String fim = ollirTypes.nextTemp("endif");
 
         computation.append(my_left.getComputation());
 
         computation.append("if (").append(my_left.getCode()).append(") goto ").append(true_cond).append(";\n");
-        computation.append(code).append(" :=.bool 0.bool;\n");
+        computation.append("and").append(code).append(" :=.bool 0.bool;\n");
         computation.append("goto ").append(fim).append(";\n");
 
         computation.append(true_cond).append(":\n");
