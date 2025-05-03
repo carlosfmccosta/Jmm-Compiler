@@ -52,6 +52,15 @@ public class UndeclaredVariable extends AnalysisVisitor {
             return null;
         }
 
+        if(table.getImports().stream()
+                .anyMatch(importName -> {
+                    String[] parts = varRefName.split("\\.");
+                    String prefix = parts[0];
+                    return importName.endsWith(prefix);
+                })) {
+            return null;
+        }
+
 
         // Create error report
         var message = String.format("Variable '%s' does not exist.", varRefName);

@@ -21,7 +21,7 @@ public class ArrayInWhileValidation extends AnalysisVisitor {
     private Void checkArrayInWhile(JmmNode jmmNode, SymbolTable symbolTable) {
         var type = TypeUtils.getType(jmmNode.getChild(0), symbolTable);
 
-        if (!type.equals(new Type("int", false))) {
+        if (!type.equals(new Type("boolean", false))) {
             var message = String.format("Invalid type in while, %s", type);
             addReport(Report.newError(
                     Stage.SEMANTIC,
