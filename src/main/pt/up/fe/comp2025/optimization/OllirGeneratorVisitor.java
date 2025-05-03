@@ -170,7 +170,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
-         if (node.getChild(0).hasAttribute("name")) {
+        if (node.getChild(0).hasAttribute("name")) {
              if (!isLocal(node.getChild(0).get("name"), node.getAncestor(METHOD_DECL).get().get("name"), table)) {
                  System.out.println("DEBUG: child name: " + node.getChild(0).get("name"));
                  String label = ollirTypes.nextTemp();
