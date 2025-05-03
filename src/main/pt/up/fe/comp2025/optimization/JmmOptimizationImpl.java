@@ -108,13 +108,15 @@ public class JmmOptimizationImpl implements JmmOptimization {
             String varName = node.get("name");
             if (constants.containsKey(varName)) {
                 String constantValue = constants.get(varName);
-                /*
-                if (!node.hasAttribute("value") || !node.get("value").equals(constantValue)) {
-                    node.put("value", constantValue); // substituir o valor da variável pelo valor constante
-                    changes = true;
-                }*/
                 if (!node.get("name").equals(constantValue)) {
-                    node.put("name", constantValue); // substituir o valor da variável pelo valor constante
+                    JmmNode newNode;
+                    if (constantValue.equals("true") || constantValue.equals("false")) {
+                        newNode = new JmmNodeImpl(Collections.singletonList("BooleanLiteral"));
+                    } else {
+                        newNode = new JmmNodeImpl(Collections.singletonList("IntegerLiteral"));
+                    }
+                    newNode.put("value", constantValue);
+                    node.replace(newNode);
                     changes = true;
                 }
             }
