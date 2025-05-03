@@ -124,9 +124,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         // Ciclos While requerem cuidado especial
         if (node.getKind().equals("While")) {
-            //processar condição
-            JmmNode conditionNode = node.getChild(0);
-            changes = propagateNodeConstants(conditionNode, constants) || changes;
+
 
             //processar body
             JmmNode bodyNode = node.getChild(1);
@@ -142,6 +140,12 @@ public class JmmOptimizationImpl implements JmmOptimization {
             }
 
             changes = changes || bodyChanges;
+
+            //processar condição só depois de processar o body,
+            //para garantir que constantes alteradas no loop
+            //não são substituídas na condição
+            JmmNode conditionNode = node.getChild(0);
+            changes = propagateNodeConstants(conditionNode, constants) || changes;
         }
 
 
@@ -164,9 +168,11 @@ public class JmmOptimizationImpl implements JmmOptimization {
     
     private boolean foldNodeConstants(JmmNode node) {
         boolean changes = false;
+
+        var kind = node.getKind();
     
         // Binary op (+, -, *, /)
-        if (node.getKind().equals("BinaryOp")) {
+        if (kind.equals("BinaryOp")) {
             JmmNode left = node.getChild(0);
             JmmNode right = node.getChild(1);
     
@@ -195,13 +201,69 @@ public class JmmOptimizationImpl implements JmmOptimization {
                         break;
                 }
     
-                // Replace the current node with a new IntegerLiteral node
+                // substituir node atual com um novo node IntegerLiteral
                 var newNode = new JmmNodeImpl(Collections.singletonList("IntegerLiteral"));
                 newNode.put("value", String.valueOf(result));
                 node.replace(newNode);
                 changes = true;
             }
         }
+
+        // Negation (!)
+        if (kind.equals("Negation")) {
+            JmmNode child = node.getChild(0);
+    
+            //verificar se é uma constante
+            if (child.getKind().equals("BooleanLiteral")) {
+                boolean value = !(Boolean.parseBoolean(child.get("value")));
+
+                // substituir node atual com um novo node booleanLiteral
+                var newNode = new JmmNodeImpl(Collections.singletonList("BooleanLiteral"));
+                newNode.put("value", String.valueOf(value));
+                node.replace(newNode);
+                changes = true;
+            }
+        }
+
+
+        if (kind.equals("Less")) {
+            JmmNode left = node.getChild(0);
+            JmmNode right = node.getChild(1);
+    
+            //verificar se ambos os membros são constantes
+            if (left.getKind().equals("IntegerLiteral") && right.getKind().equals("IntegerLiteral")) {
+                int leftValue = Integer.parseInt(left.get("value"));
+                int rightValue = Integer.parseInt(right.get("value"));
+                boolean value = (leftValue < rightValue);
+
+                // substituir node atual com um novo node booleanLiteral
+                var newNode = new JmmNodeImpl(Collections.singletonList("BooleanLiteral"));
+                newNode.put("value", String.valueOf(value));
+                node.replace(newNode);
+                changes = true;
+            }
+        }
+
+
+        if (kind.equals("And")) {
+            JmmNode left = node.getChild(0);
+            JmmNode right = node.getChild(1);
+    
+            //verificar se ambos os membros são constantes
+            if (left.getKind().equals("BooleanLiteral") && right.getKind().equals("BooleanLiteral")) {
+                boolean leftValue = Boolean.parseBoolean(left.get("value"));
+                boolean rightValue = Boolean.parseBoolean(right.get("value"));
+                boolean value = (leftValue && rightValue);
+
+                // substituir node atual com um novo node booleanLiteral
+                var newNode = new JmmNodeImpl(Collections.singletonList("BooleanLiteral"));
+                newNode.put("value", String.valueOf(value));
+                node.replace(newNode);
+                changes = true;
+            }
+        }
+
+        
     
         // Recursively process child nodes
         for (JmmNode child : node.getChildren()) {
