@@ -2,10 +2,10 @@ package pt.up.fe.comp2025.optimization;
 
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp2025.CompilerConfig;
-import pt.up.fe.comp2025.ConfigOptions;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -156,7 +156,57 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     //Constant Folding
     private boolean constantFolding(JmmSemanticsResult semanticsResult) {
-        return false; //placeholder
+        JmmNode rootNode = semanticsResult.getRootNode();
+        return foldNodeConstants(rootNode);
+    }
+    
+    private boolean foldNodeConstants(JmmNode node) {
+        boolean changes = false;
+    
+        // Binary op (+, -, *, /)
+        if (node.getKind().equals("BinaryOp")) {
+            JmmNode left = node.getChild(0);
+            JmmNode right = node.getChild(1);
+    
+            //verificar se ambos os membros são constantes
+            if (left.getKind().equals("IntegerLiteral") && right.getKind().equals("IntegerLiteral")) {
+                int leftValue = Integer.parseInt(left.get("value"));
+                int rightValue = Integer.parseInt(right.get("value"));
+                int result = 0;
+
+                switch (node.get("op")) {
+                    case "+":
+                        result = leftValue + rightValue;
+                        break;
+                    case "-":
+                        result = leftValue - rightValue;
+                        break;
+                    case "*":
+                        result = leftValue * rightValue;
+                        break;
+                    case "/":
+                        if (rightValue != 0) {
+                            result = leftValue / rightValue;
+                        }
+                        break;
+                    default:
+                        break;
+                }
+    
+                // Replace the current node with a new IntegerLiteral node
+                var newNode = new JmmNodeImpl(Collections.singletonList("IntegerLiteral"));
+                newNode.put("value", String.valueOf(result));
+                node.replace(newNode);
+                changes = true;
+            }
+        }
+    
+        // Recursively process child nodes
+        for (JmmNode child : node.getChildren()) {
+            changes = foldNodeConstants(child) || changes;
+        }
+    
+        return changes;
     }
 
 
