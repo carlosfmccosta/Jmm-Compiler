@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.optimization;
 
+import org.specs.comp.ollir.Method;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
@@ -56,15 +57,31 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
+        var ollirClass = ollirResult.getOllirClass();
+        Map<String, String> config = ollirResult.getConfig();
 
-        //TODO: Do your OLLIR-based optimizations here
+        int n = CompilerConfig.getRegisterAllocation(config);
+
+        for (var method : ollirClass.getMethods()) {
+            if (n == -1) {
+                //use as many variables as in OLLIR representation
+                mapVariablesDirectly(method);
+            } else if (n == 0) {
+                //use as few local variables as possible
+                minimizeLocalVariables(method);
+            } else if (n > 0) {
+                //use at most <n> local variables
+                allocateRegistersWithLimit(method, n);
+            }
+        }
 
         return ollirResult;
     }
 
 
 
-    //TODO: IMPLEMENTAR AS FUNÇÕES SEGUINTES
+
+    //SEMANTICS OPTIMIZATION:
 
     //Constant Propagation
     private boolean constantPropagation(JmmSemanticsResult semanticsResult) {
@@ -271,6 +288,26 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
     
         return changes;
+    }
+
+
+
+
+
+
+
+    //REGISTER ALLOCATION:
+
+    private void mapVariablesDirectly(Method method) {
+
+    }
+
+    private void minimizeLocalVariables(Method method) {
+
+    }
+
+    private void allocateRegistersWithLimit(Method method, int n) {
+        
     }
 
 
