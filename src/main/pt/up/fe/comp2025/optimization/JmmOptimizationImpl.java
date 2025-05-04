@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.optimization;
 
+import org.specs.comp.ollir.Descriptor;
 import org.specs.comp.ollir.Method;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ast.JmmNode;
@@ -299,7 +300,15 @@ public class JmmOptimizationImpl implements JmmOptimization {
     //REGISTER ALLOCATION:
 
     private void mapVariablesDirectly(Method method) {
+        Map<String, Descriptor> varTable = method.getVarTable(); //variáveis do method
+        int index = 0;  //variavel local jvm (index 0: primeira variavel)
 
+        System.out.println("Mapping para método: " + method.getMethodName());
+        for (String varName : varTable.keySet()) {
+            varTable.get(varName).setVirtualReg(index); //associa variavel ao register
+            System.out.println(varName + ": variável local JVM" + index);
+            index++;
+        }
     }
 
     private void minimizeLocalVariables(Method method) {
@@ -307,7 +316,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
     }
 
     private void allocateRegistersWithLimit(Method method, int n) {
-        
+
     }
 
 
