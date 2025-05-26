@@ -38,7 +38,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
             do {
 
-                System.out.println("WHILE 1");
                 changes = false;
 
                 // aplicar constant propagation
@@ -427,7 +426,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         boolean changes;
         do {
-            System.out.println("WHILE 2");
 
             changes = false;
             for (int i = 0; i < numInstructions; i++) {
@@ -514,7 +512,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
         int maxDegree = 0;
         while (!nodesCopy.isEmpty()) {
 
-            System.out.println("WHILE 3");
 
             boolean found = false;
             String toRemove = null;
@@ -547,7 +544,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         while (!variables.isEmpty()) {
 
-            System.out.println("WHILE 4");
 
             String colour = variables.pop();
             int paint = registers;
