@@ -56,9 +56,12 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(GotoInstruction.class, this::generateGotoInst);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLengthInst);
+
 
         // Falta a implementar
-
+        generators.put(NewInstruction.class, this::generateNewInst);
         generators.put(PutFieldInstruction.class, this::generatePutFieldInst); // Carlos
         generators.put(OpCondInstruction.class, this::generateOpCondInst);
         generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtualInst);
@@ -68,6 +71,22 @@ public class JasminGenerator {
         generators.put(GetFieldInstruction.class, this::generateGetFiedlInst); // Carlos
         generators.put(UnaryOpInstruction.class, this::generateUnaryOpInst);
 
+    }
+
+    private String generateGotoInst(GotoInstruction gotoInstruction){
+        var code = new StringBuilder();
+        code.append("goto ").append(gotoInstruction.getLabel()).append(NL);
+        return code.toString();
+    }
+
+    private String generateArrayLengthInst(ArrayLengthInstruction arrayLengthInstruction){
+        var code = new StringBuilder();
+        code.append("arraylegth").append(NL);
+        return code.toString();
+    }
+
+    private String generateNewInst(NewInstruction newInstruction){
+        return "";
     }
 
     private String generatePutFieldInst(PutFieldInstruction putFieldInstruction) {
@@ -183,8 +202,11 @@ public class JasminGenerator {
         var methodName = method.getMethodName();
 
         // TODO: Hardcoded param types and return type, needs to be expanded
-        var params = "I";
-        var returnType = "I";
+        var params = new StringBuilder();
+        for(var param : method.getParams()){
+            params.append(types.getJasminType(param.getType().toString()));
+        }
+        var returnType = types.getJasminType(method.getReturnType().toString());
 
         code.append("\n.method ").append(modifier)
                 .append(methodName)
@@ -227,9 +249,13 @@ public class JasminGenerator {
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
 
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("istore ").append(reg.getVirtualReg()).append(NL);
+        var tipo = assign.getTypeOfAssign().toString();
+        if(tipo.equals("INT32") || tipo.equals("BOOLEAN")){
+            code.append("istore ").append(reg.getVirtualReg()).append(NL);
+        }
+        else{
+            code.append("astore ").append(reg.getVirtualReg()).append(NL);
+        }
 
         return code.toString();
     }
@@ -243,11 +269,18 @@ public class JasminGenerator {
     }
 
     private String generateOperand(Operand operand) {
+        var code = new StringBuilder();
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        return "iload " + reg.getVirtualReg() + NL;
+        var tipo = operand.getType().toString();
+        switch (tipo){
+            case "INT32":
+            case "BOOLEAN":
+                code.append("iload ").append(reg.getVirtualReg()).append(NL);
+            default:
+                code.append("aload ").append(reg.getVirtualReg()).append(NL);
+        }
+        return code.toString();
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
@@ -264,6 +297,8 @@ public class JasminGenerator {
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "add";
             case MUL -> "mul";
+            case DIV -> "div";
+            case SUB -> "sub";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
@@ -275,9 +310,16 @@ public class JasminGenerator {
     private String generateReturn(ReturnInstruction returnInst) {
         var code = new StringBuilder();
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("ireturn").append(NL);
-
+        String tipo = returnInst.getReturnType().toString();
+        if(tipo.equals("VOID")){
+            code.append("return").append(NL);
+        }
+        else if (tipo.equals("BOOLEAN") || tipo.equals("INT32")){
+            code.append("ireturn").append(NL);
+        }
+        else{
+            code.append("areturn").append(NL);
+        }
         return code.toString();
     }
 }

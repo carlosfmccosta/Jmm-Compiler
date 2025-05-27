@@ -24,4 +24,20 @@ public class JasminUtils {
                 accessModifier.name().toLowerCase() + " " :
                 "";
     }
+    public String getJasminType(String type){
+        String result = "NoType";
+        switch (type){
+            case "INT32":
+                result = "I";
+                break;
+            case "BOOLEAN":
+                result = "Z";
+                break;
+            case "VOID":
+                result = "V";
+            default:
+                result = "X";
+        }
+        return result;
+    }
 }
