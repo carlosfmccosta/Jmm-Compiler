@@ -4,10 +4,7 @@ import org.specs.comp.ollir.ClassUnit;
 import org.specs.comp.ollir.LiteralElement;
 import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Operand;
-import org.specs.comp.ollir.inst.AssignInstruction;
-import org.specs.comp.ollir.inst.BinaryOpInstruction;
-import org.specs.comp.ollir.inst.ReturnInstruction;
-import org.specs.comp.ollir.inst.SingleOpInstruction;
+import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
@@ -59,6 +56,50 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+
+        // Falta a implementar
+
+        generators.put(PutFieldInstruction.class, this::generatePutFieldInst); // Carlos
+        generators.put(OpCondInstruction.class, this::generateOpCondInst);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtualInst);
+        generators.put(SingleOpInstruction.class, this::generateSingleOpInst);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStaticInst);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecialInst);
+        generators.put(GetFieldInstruction.class, this::generateGetFiedlInst); // Carlos
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOpInst);
+
+    }
+
+    private String generatePutFieldInst(PutFieldInstruction putFieldInstruction) {
+        return "";
+    }
+
+    private String generateOpCondInst(OpCondInstruction opCondInstruction){
+        return "";
+    }
+
+    private String generateInvokeVirtualInst(InvokeVirtualInstruction invokeVirtualInstruction){
+        return "";
+    }
+
+    private String generateSingleOpInst(SingleOpInstruction singleOpInstruction){
+        return  "";
+    }
+
+    private  String generateInvokeStaticInst(InvokeStaticInstruction invokeStaticInstruction){
+        return "";
+    }
+
+    private String generateInvokeSpecialInst(InvokeSpecialInstruction invokeSpecialInstruction){
+        return "";
+    }
+
+    private String generateGetFiedlInst(GetFieldInstruction getFieldInstruction){
+        return  "";
+    }
+
+    private String generateUnaryOpInst(UnaryOpInstruction unaryOpInstruction){
+        return  "";
     }
 
     private String apply(TreeNode node) {

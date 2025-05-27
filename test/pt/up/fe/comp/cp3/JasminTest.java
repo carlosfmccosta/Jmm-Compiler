@@ -41,6 +41,9 @@ public class JasminTest {
 
         var result = TestUtils.backend(ollirResult);
 
+        System.out.println("Jasmin gerado:\n" + result.getJasminCode()); // <-- aqui
+
+
         return result;
 
     }
