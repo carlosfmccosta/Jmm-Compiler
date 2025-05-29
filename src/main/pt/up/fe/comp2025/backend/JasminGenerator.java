@@ -1,11 +1,9 @@
 package pt.up.fe.comp2025.backend;
 
-import org.specs.comp.ollir.ClassUnit;
-import org.specs.comp.ollir.LiteralElement;
-import org.specs.comp.ollir.Method;
-import org.specs.comp.ollir.Operand;
+import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
+import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
@@ -58,18 +56,19 @@ public class JasminGenerator {
         generators.put(ReturnInstruction.class, this::generateReturn);
         generators.put(GotoInstruction.class, this::generateGotoInst);
         generators.put(ArrayLengthInstruction.class, this::generateArrayLengthInst);
+        generators.put(NewInstruction.class, this::generateNewInst);
+        generators.put(OpCondInstruction.class, this::generateOpCondInst);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCondInst);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOpInst);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtualInst);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStaticInst);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecialInst);
+
 
 
         // Falta a implementar
-        generators.put(NewInstruction.class, this::generateNewInst);
         generators.put(PutFieldInstruction.class, this::generatePutFieldInst); // Carlos
-        generators.put(OpCondInstruction.class, this::generateOpCondInst);
-        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtualInst);
-        generators.put(SingleOpInstruction.class, this::generateSingleOpInst);
-        generators.put(InvokeStaticInstruction.class, this::generateInvokeStaticInst);
-        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecialInst);
         generators.put(GetFieldInstruction.class, this::generateGetFiedlInst); // Carlos
-        generators.put(UnaryOpInstruction.class, this::generateUnaryOpInst);
 
     }
 
@@ -86,7 +85,11 @@ public class JasminGenerator {
     }
 
     private String generateNewInst(NewInstruction newInstruction){
-        return "";
+        var code = new  StringBuilder();
+        var returnTipo = (ClassType)newInstruction.getReturnType();
+        code.append("new ").append(returnTipo.getName()).append(NL);
+
+        return code.toString();
     }
 
     private String generatePutFieldInst(PutFieldInstruction putFieldInstruction) {
@@ -94,23 +97,84 @@ public class JasminGenerator {
     }
 
     private String generateOpCondInst(OpCondInstruction opCondInstruction){
-        return "";
+        // todo
+        var code = new StringBuilder();
+        code.append(generateBinaryOp((BinaryOpInstruction) opCondInstruction.getCondition()));
+        code.append("ifne ").append(opCondInstruction.getLabel()).append(NL);
+        return code.toString();
     }
 
     private String generateInvokeVirtualInst(InvokeVirtualInstruction invokeVirtualInstruction){
-        return "";
+        var code = new StringBuilder();
+        code.append("invokevirtual ");
+        var myClass = (ClassType) invokeVirtualInstruction.getCaller().getType();
+        var nome = myClass.getName();
+        var funcao = ((LiteralElement) invokeVirtualInstruction.getMethodName()).getLiteral();
+        code.append(nome).append("/").append(funcao).append("(");
+        for(Element argumento : invokeVirtualInstruction.getArguments()){
+            String tipo = argumento.getType().toString();
+            code.append(types.getJasminType(tipo));
+        }
+        code.append(")");
+        var returnTipo = invokeVirtualInstruction.getReturnType().toString();
+        var jasmimTipo = types.getJasminType(returnTipo);
+        code.append(jasmimTipo).append(NL);
+
+        return code.toString();
     }
 
-    private String generateSingleOpInst(SingleOpInstruction singleOpInstruction){
-        return  "";
+    private String generateSingleOpCondInst(SingleOpCondInstruction singleOpInstruction){
+        var code = new StringBuilder();
+        SingleOpInstruction condicao = singleOpInstruction.getCondition();
+        var operand = (Operand) condicao.getSingleOperand();
+
+        if(operand.isLiteral()){
+            var valor = operand.getName();
+
+            if(valor.equals("0")){
+                code.append("iconst_0").append(NL);
+            } else {
+                code.append("iconst_1").append(NL);
+            }
+        }
+        else {
+            code.append(apply(operand)).append(NL);
+        }
+        code.append("ifne ").append(singleOpInstruction.getLabel()).append(NL);
+        return code.toString();
     }
 
     private  String generateInvokeStaticInst(InvokeStaticInstruction invokeStaticInstruction){
-        return "";
+        var code = new StringBuilder();
+        code.append("invokestatic ");
+        var myClass = (ClassType) invokeStaticInstruction.getCaller().getType();
+        var nome = myClass.getName();
+        var funcao = ((LiteralElement) invokeStaticInstruction.getMethodName()).getLiteral();
+        code.append(nome).append("/").append(funcao).append("(");
+        for(Element argumento : invokeStaticInstruction.getArguments()){
+            String tipo = argumento.getType().toString();
+            code.append(types.getJasminType(tipo));
+        }
+        code.append(")");
+        var returnTipo = invokeStaticInstruction.getReturnType().toString();
+        var jasmimTipo = types.getJasminType(returnTipo);
+        code.append(jasmimTipo).append(NL);
+
+        return code.toString();
     }
 
     private String generateInvokeSpecialInst(InvokeSpecialInstruction invokeSpecialInstruction){
-        return "";
+        var code = new StringBuilder();
+        code.append("invokespecial ");
+        var myClass = (ClassType) invokeSpecialInstruction.getCaller().getType();
+        var nome = myClass.getName();
+        code.append(nome).append("/<init>");
+        code.append("(").append(")");
+        var returnTipo = invokeSpecialInstruction.getReturnType().toString();
+        var jasmimTipo = types.getJasminType(returnTipo);
+        code.append(jasmimTipo).append(NL);
+
+        return code.toString();
     }
 
     private String generateGetFiedlInst(GetFieldInstruction getFieldInstruction){
@@ -118,7 +182,27 @@ public class JasminGenerator {
     }
 
     private String generateUnaryOpInst(UnaryOpInstruction unaryOpInstruction){
-        return  "";
+        var code = new StringBuilder();
+        var tipos = unaryOpInstruction.getOperands();
+        var tipo = tipos.get(0);
+        if(!tipo.isLiteral()){
+            var not = (Operand) tipos.get(0);
+            var nome = not.getName();
+            var registo = currentMethod.getVarTable().get(nome);
+            code.append("iload_").append(registo.getVirtualReg()).append(NL);
+        }
+        else{
+            var literal = (LiteralElement) tipos.get(0);
+            var nome2 = literal.getLiteral();
+            if(nome2.equals("1")){
+                code.append("iconst_1").append(NL);
+            }
+            else{
+                code.append("iconst_0").append(NL);
+            }
+        }
+        code.append("iconst_1").append(NL).append("ixor").append(NL);
+        return code.toString();
     }
 
     private String apply(TreeNode node) {
@@ -299,12 +383,24 @@ public class JasminGenerator {
             case MUL -> "mul";
             case DIV -> "div";
             case SUB -> "sub";
+            case LTH -> generateLTH(binaryOp);
+            case GTE -> generateLTH(binaryOp);
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
         code.append(typePrefix + op).append(NL);
 
         return code.toString();
+    }
+
+    private String generateLTH(BinaryOpInstruction binaryOpInstruction){
+        var code = new StringBuilder();
+        String myTrue = "j_true_0";
+        String myContinue = "j_end0";
+
+        return code.append("f_icmplt ").append(myTrue).append("\niconst_0\n").append("goto ")
+                .append(myContinue).append("\n").append(myTrue).append(":\n").append("iconst_1\n")
+                .append(myContinue).append(":").toString();
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
@@ -323,3 +419,4 @@ public class JasminGenerator {
         return code.toString();
     }
 }
+

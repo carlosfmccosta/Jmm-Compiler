@@ -35,8 +35,18 @@ public class JasminUtils {
                 break;
             case "VOID":
                 result = "V";
+                break;
+            case "STRING[]":
+                result = "Ljava/lang/String;";
+                break;
+            case "STRING":
+                result = "Ljava/lang/String;";
+                break;
+            case "INT32[]":
+                result = "[I";
+                break;
             default:
-                result = "X";
+                result = "java/lang/Object";
         }
         return result;
     }
