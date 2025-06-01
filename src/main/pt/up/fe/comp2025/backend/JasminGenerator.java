@@ -3,6 +3,7 @@ package pt.up.fe.comp2025.backend;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
+import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
@@ -10,9 +11,13 @@ import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
 
+import java.lang.annotation.ElementType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
+
+import static java.util.Map.entry;
 
 /**
  * Generates Jasmin code from an OllirResult.
@@ -35,6 +40,46 @@ public class JasminGenerator {
     private final JasminUtils types;
 
     private final FunctionClassMap<TreeNode, String> generators;
+
+    private int labelCounter = 0;
+
+
+    private final Map<String, Integer> stack = Map.ofEntries(
+            entry("aload", 1),
+            entry("areturn", -1),
+            entry("arraylength", 0),
+            entry("astore", -1),
+            entry("bipush", 1),
+            entry("dup", 1),
+            entry("getfield", 0),
+            entry("goto", 0),
+            entry("iadd", -1),
+            entry("iaload", -1),
+            entry("iand", -1),
+            entry("iastore", -3),
+            entry("iconst", 1),
+            entry("idiv", -1),
+            entry("if", -1),
+            entry("iinc", 0),
+            entry("iload", 1),
+            entry("imul", -1),
+            entry("ineg", 0),
+            entry("invokespecial", 0),
+            entry("invokestatic", 1),
+            entry("invokevirtual", 0),
+            entry("ior", -1),
+            entry("ireturn", -1),
+            entry("istore", -1),
+            entry("isub", -1),
+            entry("ixor", -1),
+            entry("ldc", 1),
+            entry("new", 1),
+            entry("newarray", 0),
+            entry("pop", -1),
+            entry("putfield", -2),
+            entry("return", 0),
+            entry("sipush", 1)
+    );
 
     public JasminGenerator(OllirResult ollirResult) {
         this.ollirResult = ollirResult;
@@ -80,15 +125,40 @@ public class JasminGenerator {
 
     private String generateArrayLengthInst(ArrayLengthInstruction arrayLengthInstruction){
         var code = new StringBuilder();
-        code.append("arraylegth").append(NL);
+
+        var operands = arrayLengthInstruction.getOperands();
+
+        if (operands.size() != 1 || !(operands.get(0) instanceof Operand operand)) {
+            throw new RuntimeException("Expected exactly one operand of type Operand for arraylength, got: " + operands);
+        }
+
+        var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+
+        code.append("aload_").append(reg).append(NL);
+        code.append("arraylength").append(NL);
         return code.toString();
     }
 
     private String generateNewInst(NewInstruction newInstruction){
         var code = new  StringBuilder();
-        var returnTipo = (ClassType)newInstruction.getReturnType();
-        code.append("new ").append(returnTipo.getName()).append(NL);
 
+        var type = newInstruction.getReturnType();
+
+        if (type instanceof ClassType classType) {
+            code.append("new ").append(classType.getName()).append(NL);
+        } else if (type instanceof ArrayType arrayType) {
+            var elementType = arrayType.getElementType().toString();
+
+            switch (elementType) {
+                case "INT32":
+                    code.append("newarray int").append(NL);
+                    break;
+                default:
+                    code.append("anewarray ").append(types.getJasminType(arrayType.getElementType().toString())).append(NL);
+                    break;
+            }
+
+        }
         return code.toString();
     }
 
@@ -106,41 +176,68 @@ public class JasminGenerator {
 
     private String generateInvokeVirtualInst(InvokeVirtualInstruction invokeVirtualInstruction){
         var code = new StringBuilder();
-        code.append("invokevirtual ");
-        var myClass = (ClassType) invokeVirtualInstruction.getCaller().getType();
-        var nome = myClass.getName();
-        var funcao = ((LiteralElement) invokeVirtualInstruction.getMethodName()).getLiteral();
-        code.append(nome).append("/").append(funcao).append("(");
-        for(Element argumento : invokeVirtualInstruction.getArguments()){
-            String tipo = argumento.getType().toString();
-            code.append(types.getJasminType(tipo));
+
+        if (invokeVirtualInstruction.getCaller() instanceof Operand operand) {
+            var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+            code.append("aload_").append(reg).append(NL);
+        } else {
+            code.append(apply(invokeVirtualInstruction.getCaller()));
         }
-        code.append(")");
-        var returnTipo = invokeVirtualInstruction.getReturnType().toString();
-        var jasmimTipo = types.getJasminType(returnTipo);
-        code.append(jasmimTipo).append(NL);
+
+        for (Element arg : invokeVirtualInstruction.getArguments()) {
+            if (arg instanceof Operand operand) {
+                var reg = currentMethod.getVarTable().get(operand.getName()).getVirtualReg();
+                var tipo = operand.getType().toString();
+                if (tipo == "INT32" || tipo == "Boolean") {
+                    code.append("iload_").append(reg).append(NL);
+                } else {
+                    code.append(apply(arg));
+                }
+            }
+        }
+
+        var methodName = ((LiteralElement) invokeVirtualInstruction.getMethodName()).getLiteral();
+        var classType = (ClassType) invokeVirtualInstruction.getCaller().getType();
+
+        code.append("invokevirtual ").append(classType.getName()).append("/").append(methodName).append("(");
+
+        for (Element arg : invokeVirtualInstruction.getArguments()) {
+            code.append(types.getJasminType(arg.getType().toString()));
+        }
+
+        code.append(")").append(types.getJasminType(invokeVirtualInstruction.getReturnType().toString())).append(NL);
 
         return code.toString();
     }
 
     private String generateSingleOpCondInst(SingleOpCondInstruction singleOpInstruction){
         var code = new StringBuilder();
+
         SingleOpInstruction condicao = singleOpInstruction.getCondition();
-        var operand = (Operand) condicao.getSingleOperand();
+        Element operand = condicao.getSingleOperand();
 
-        if(operand.isLiteral()){
-            var valor = operand.getName();
+        if (operand.isLiteral()) {
+            var valor = ((LiteralElement) operand).getLiteral();
 
-            if(valor.equals("0")){
+            if (valor.equals("0") || valor.equals("0.bool")) {
                 code.append("iconst_0").append(NL);
             } else {
                 code.append("iconst_1").append(NL);
             }
+        } else {
+            code.append(apply(operand));
         }
-        else {
-            code.append(apply(operand)).append(NL);
-        }
-        code.append("ifne ").append(singleOpInstruction.getLabel()).append(NL);
+        String trueLabel = "label_true_" + labelCounter;
+        String endLabel = "label_end_" + labelCounter;
+        labelCounter++;
+
+        code.append("ifne ").append(trueLabel).append(NL);
+        code.append("iconst_0").append(NL);
+        code.append("goto ").append(endLabel).append(NL);
+        code.append(trueLabel).append(":").append(NL);
+        code.append("iconst_1").append(NL);
+        code.append(endLabel).append(":").append(NL);
+
         return code.toString();
     }
 
@@ -148,10 +245,11 @@ public class JasminGenerator {
         var code = new StringBuilder();
         code.append("invokestatic ");
         var myClass = (ClassType) invokeStaticInstruction.getCaller().getType();
-        var nome = myClass.getName();
+        var nome = ((Operand)invokeStaticInstruction.getCaller()).getName();
         var funcao = ((LiteralElement) invokeStaticInstruction.getMethodName()).getLiteral();
         code.append(nome).append("/").append(funcao).append("(");
         for(Element argumento : invokeStaticInstruction.getArguments()){
+
             String tipo = argumento.getType().toString();
             code.append(types.getJasminType(tipo));
         }
@@ -282,6 +380,9 @@ public class JasminGenerator {
 
         // calculate modifier
         var modifier = types.getModifier(method.getMethodAccessModifier());
+        if (method.getMethodName().equals("main")) {
+            modifier += "static ";
+        }
 
         var methodName = method.getMethodName();
 
@@ -297,15 +398,30 @@ public class JasminGenerator {
                 .append("(" + params + ")" + returnType).append(NL);
 
         // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
+        // corrigir o stack
+        code.append(TAB).append(".limit stack ").append(computeMaxStack(method)).append(NL);
+
+        int maxLocal = 0;
+        for (var desc : method.getVarTable().values()) {
+            maxLocal = Math.max(maxLocal, desc.getVirtualReg() + 1);
+        }
+        code.append(TAB).append(".limit locals ").append(maxLocal).append(NL);
 
         for (var inst : method.getInstructions()) {
+            // Add label if any
+            for (var entry : method.getLabels().entrySet()) {
+                if (entry.getValue() == inst) {
+                    code.append(entry.getKey()).append(":").append(NL);
+                    break;
+                }
+            }
+
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
-
             code.append(instCode);
         }
+
+
 
         code.append(".end method\n");
 
@@ -333,13 +449,31 @@ public class JasminGenerator {
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
 
-        var tipo = assign.getTypeOfAssign().toString();
-        if(tipo.equals("INT32") || tipo.equals("BOOLEAN")){
-            code.append("istore ").append(reg.getVirtualReg()).append(NL);
+        if (reg.getVarType() instanceof ArrayType) {
+            code.append("astore_").append(reg.getVirtualReg()).append(NL);
+        } else {
+            var tipo = reg.getVarType().toString();
+            if (tipo.equals("INT32") || tipo.equals("BOOLEAN")) {
+                int regIndex = reg.getVirtualReg();
+                if (tipo.equals("INT32") || tipo.equals("BOOLEAN")) {
+                    if (regIndex >= 0 && regIndex <= 3) {
+                        code.append("istore_").append(regIndex).append(NL);
+                    } else {
+                        code.append("istore ").append(regIndex).append(NL);
+                    }
+                } else {
+                    if (regIndex >= 0 && regIndex <= 3) {
+                        code.append("astore_").append(regIndex).append(NL);
+                    } else {
+                        code.append("astore ").append(regIndex).append(NL);
+                    }
+                }
+
+            } else {
+                code.append("astore_").append(reg.getVirtualReg()).append(NL);
+            }
         }
-        else{
-            code.append("astore ").append(reg.getVirtualReg()).append(NL);
-        }
+
 
         return code.toString();
     }
@@ -349,7 +483,17 @@ public class JasminGenerator {
     }
 
     private String generateLiteral(LiteralElement literal) {
-        return "ldc " + literal.getLiteral() + NL;
+        var value = literal.getLiteral();
+
+        return switch (value) {
+            case "0", "0.bool" -> "iconst_0" + NL;
+            case "1", "1.bool" -> "iconst_1" + NL;
+            case "2" -> "iconst_2" + NL;
+            case "3" -> "iconst_3" + NL;
+            case "4" -> "iconst_4" + NL;
+            case "5" -> "iconst_5" + NL;
+            default -> "ldc " + value + NL;
+        };
     }
 
     private String generateOperand(Operand operand) {
@@ -360,9 +504,16 @@ public class JasminGenerator {
         switch (tipo){
             case "INT32":
             case "BOOLEAN":
-                code.append("iload ").append(reg.getVirtualReg()).append(NL);
+                int regIndex = reg.getVirtualReg();
+                if (regIndex >= 0 && regIndex <= 3) {
+                    code.append("iload_").append(regIndex).append(NL);
+                } else {
+                    code.append("iload ").append(regIndex).append(NL);
+                }
+
+                break;
             default:
-                code.append("aload ").append(reg.getVirtualReg()).append(NL);
+                code.append("aload_").append(reg.getVirtualReg()).append(NL);
         }
         return code.toString();
     }
@@ -417,6 +568,35 @@ public class JasminGenerator {
             code.append("areturn").append(NL);
         }
         return code.toString();
+    }
+
+
+    private int computeMaxStack(Method method) {
+        int maxStack = 0;
+        int currentStack = 0;
+
+        for (var inst : method.getInstructions()) {
+            String jasminCode = apply(inst);
+            for (String line : jasminCode.split("\n")) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length == 0) continue;
+                String instr = parts[0];
+                if (instr.contains("_")) {
+                    instr = instr.split("_")[0];
+                }
+                Integer effect = stack.get(instr);
+                if (effect != null) {
+                    currentStack += effect;
+                    if (currentStack > maxStack) {
+                        maxStack = currentStack;
+                    }
+                    if (currentStack < 0) {
+                        currentStack = 0;
+                    }
+                }
+            }
+        }
+        return Math.max(1, maxStack);
     }
 }
 

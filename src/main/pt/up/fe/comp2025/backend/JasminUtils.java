@@ -37,7 +37,7 @@ public class JasminUtils {
                 result = "V";
                 break;
             case "STRING[]":
-                result = "Ljava/lang/String;";
+                result = "[Ljava/lang/String;";
                 break;
             case "STRING":
                 result = "Ljava/lang/String;";
@@ -46,7 +46,7 @@ public class JasminUtils {
                 result = "[I";
                 break;
             default:
-                result = "java/lang/Object";
+                result = "Ljava/lang/Object";
         }
         return result;
     }
