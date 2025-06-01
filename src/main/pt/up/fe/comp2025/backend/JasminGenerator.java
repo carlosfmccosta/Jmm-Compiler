@@ -446,6 +446,10 @@ public class JasminGenerator {
 
         var operand = (Operand) lhs;
 
+        if (operand.getName().startsWith("temp")) {
+            return code.toString();
+        }
+
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
 
