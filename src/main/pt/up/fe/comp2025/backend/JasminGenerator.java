@@ -167,10 +167,26 @@ public class JasminGenerator {
     }
 
     private String generateOpCondInst(OpCondInstruction opCondInstruction){
-        // todo
         var code = new StringBuilder();
-        code.append(generateBinaryOp((BinaryOpInstruction) opCondInstruction.getCondition()));
-        code.append("ifne ").append(opCondInstruction.getLabel()).append(NL);
+        var cond = (BinaryOpInstruction) opCondInstruction.getCondition();
+
+        // Carrega os operandos
+        code.append(apply(cond.getLeftOperand()));
+        code.append(apply(cond.getRightOperand()));
+
+        // Decide qual instrução de salto usar
+        String jumpInstr;
+        switch (cond.getOperation().getOpType()) {
+            case LTH -> jumpInstr = "if_icmplt";
+            case GTE -> jumpInstr = "if_icmpge";
+            case EQ -> jumpInstr = "if_icmpeq";
+            case NEQ -> jumpInstr = "if_icmpne";
+            case LTE -> jumpInstr = "if_icmple";
+            case GTH -> jumpInstr = "if_icmpgt";
+            default -> throw new NotImplementedException(cond.getOperation().getOpType());
+        }
+
+        code.append(jumpInstr).append(" ").append(opCondInstruction.getLabel()).append(NL);
         return code.toString();
     }
 
@@ -213,40 +229,29 @@ public class JasminGenerator {
     private String generateSingleOpCondInst(SingleOpCondInstruction singleOpInstruction){
         var code = new StringBuilder();
 
-        SingleOpInstruction condicao = singleOpInstruction.getCondition();
-        Element operand = condicao.getSingleOperand();
+        var condicao = singleOpInstruction.getCondition().getSingleOperand();
+        if (condicao instanceof LiteralElement lit) {
+            code.append(generateLiteral(lit));
 
-        if (operand.isLiteral()) {
-            var valor = ((LiteralElement) operand).getLiteral();
-
-            if (valor.equals("0") || valor.equals("0.bool")) {
-                code.append("iconst_0").append(NL);
-            } else {
-                code.append("iconst_1").append(NL);
-            }
-        } else {
-            code.append(apply(operand));
+        } else if (condicao instanceof Operand operand) {
+            code.append(generateOperand(operand));
         }
-        String trueLabel = "label_true_" + labelCounter;
-        String endLabel = "label_end_" + labelCounter;
-        labelCounter++;
 
-        code.append("ifne ").append(trueLabel).append(NL);
-        code.append("iconst_0").append(NL);
-        code.append("goto ").append(endLabel).append(NL);
-        code.append(trueLabel).append(":").append(NL);
-        code.append("iconst_1").append(NL);
-        code.append(endLabel).append(":").append(NL);
-
+        code.append("ifne ").append(singleOpInstruction.getLabel()).append(NL);
         return code.toString();
     }
 
     private  String generateInvokeStaticInst(InvokeStaticInstruction invokeStaticInstruction){
         var code = new StringBuilder();
+
+        for (var arg : invokeStaticInstruction.getArguments()) {
+            code.append(apply(arg));
+        }
         code.append("invokestatic ");
         var myClass = (ClassType) invokeStaticInstruction.getCaller().getType();
         var nome = ((Operand)invokeStaticInstruction.getCaller()).getName();
         var funcao = ((LiteralElement) invokeStaticInstruction.getMethodName()).getLiteral();
+
         code.append(nome).append("/").append(funcao).append("(");
         for(Element argumento : invokeStaticInstruction.getArguments()){
 
@@ -497,15 +502,19 @@ public class JasminGenerator {
     private String generateLiteral(LiteralElement literal) {
         var value = literal.getLiteral();
 
-        return switch (value) {
-            case "0", "0.bool" -> "iconst_0" + NL;
-            case "1", "1.bool" -> "iconst_1" + NL;
-            case "2" -> "iconst_2" + NL;
-            case "3" -> "iconst_3" + NL;
-            case "4" -> "iconst_4" + NL;
-            case "5" -> "iconst_5" + NL;
-            default -> "ldc " + value + NL;
-        };
+        try {
+            int intValue = Integer.parseInt(value);
+            if (intValue >= -1 && intValue <= 5) {
+                return "iconst_" + intValue + NL;
+            } else if (intValue >= -128 && intValue <= 127) {
+                return "bipush " + intValue + NL;
+            } else {
+                return "ldc " + intValue + NL;
+            }
+        } catch (NumberFormatException e) {
+            // Se não for inteiro, trata como antes
+            return "ldc " + value + NL;
+        }
     }
 
     private String generateOperand(Operand operand) {
@@ -522,7 +531,6 @@ public class JasminGenerator {
                 } else {
                     code.append("iload ").append(regIndex).append(NL);
                 }
-
                 break;
             default:
                 code.append("aload_").append(reg.getVirtualReg()).append(NL);
@@ -547,7 +555,7 @@ public class JasminGenerator {
             case DIV -> "div";
             case SUB -> "sub";
             case LTH -> generateLTH(binaryOp);
-            case GTE -> generateLTH(binaryOp);
+            case GTE -> generateGTE(binaryOp);
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
@@ -556,10 +564,21 @@ public class JasminGenerator {
         return code.toString();
     }
 
-    private String generateLTH(BinaryOpInstruction binaryOpInstruction){
+    private Object generateGTE(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
         String myTrue = "j_true_0";
         String myContinue = "j_end0";
+
+        return code.append("f_icmpgte ").append(myTrue).append("\niconst_0\n").append("goto ")
+                .append(myContinue).append("\n").append(myTrue).append(":\n").append("iconst_1\n")
+                .append(myContinue).append(":").toString();
+    }
+
+    private String generateLTH(BinaryOpInstruction binaryOpInstruction){
+        var code = new StringBuilder();
+        String labelId = String.valueOf(labelCounter++);
+        String myTrue = "j_true_" + labelId;
+        String myContinue = "j_end_" + labelId;
 
         return code.append("f_icmplt ").append(myTrue).append("\niconst_0\n").append("goto ")
                 .append(myContinue).append("\n").append(myTrue).append(":\n").append("iconst_1\n")
