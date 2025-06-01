@@ -416,9 +416,17 @@ public class JasminGenerator {
                 }
             }
 
-            var instCode = StringLines.getLines(apply(inst)).stream()
-                    .collect(Collectors.joining(NL + TAB, TAB, NL));
-            code.append(instCode);
+            var instCode = new StringBuilder();
+
+            if (inst instanceof ReturnInstruction retInst && retInst.getOperand().isPresent()) {
+                instCode.append(apply(retInst.getOperand().get()));
+            }
+
+            instCode.append(apply(inst));
+
+            var formatted = StringLines.getLines(instCode.toString()).stream().collect(Collectors.joining(NL + TAB, TAB, NL));
+
+            code.append(formatted);
         }
 
 
@@ -603,4 +611,3 @@ public class JasminGenerator {
         return Math.max(1, maxStack);
     }
 }
-
